@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Usage: tests/db/run.sh  (needs a local Postgres on /tmp:5433)
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+P="psql -h ${PGHOST:-/tmp} -p ${PGPORT:-5433} -U postgres -v ON_ERROR_STOP=1 -q"
+$P -d postgres -c "drop database if exists mednest_test" -c "create database mednest_test"
+for r in anon authenticated service_role; do $P -d postgres -c "do \$\$ begin if not exists (select 1 from pg_roles where rolname='$r') then execute 'create role $r nologin'; end if; end \$\$" ; done
+sed '/^create role/d' tests/db/supabase_stub.sql | $P -d mednest_test
+$P -d mednest_test -f supabase/migrations/20261129000001_core.sql
+$P -d mednest_test -f supabase/migrations/20261129000001_core.sql   # must be re-runnable
+$P -d mednest_test -f tests/db/rls_test.sql
+echo "ALL DATABASE TESTS PASSED"

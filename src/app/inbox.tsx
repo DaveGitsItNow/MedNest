@@ -1,0 +1,62 @@
+import { useFocusEffect, useRouter } from 'expo-router';
+import React, { useCallback } from 'react';
+import { Pressable, View } from 'react-native';
+
+import { C } from '@/components/theme';
+import { Card, Header, Loading, Notice, Screen, T } from '@/components/ui';
+import { useNotifications } from '@/lib/notifications';
+import { useSession } from '@/lib/session';
+import type { AppNotification } from '@/lib/types';
+
+const COLOR: Record<AppNotification['kind'], string> = {
+  dose_due: C.due,
+  missed_dose: C.missed,
+  late_confirm: C.done,
+  nudge: C.loveLine,
+  circle: C.primary,
+};
+
+export default function Inbox() {
+  const { profile } = useSession();
+  const router = useRouter();
+  const { items, markAllRead } = useNotifications();
+
+  // Opening the screen marks everything read (after a short pause so new items stand out).
+  useFocusEffect(
+    useCallback(() => {
+      const t = setTimeout(() => markAllRead(), 2500);
+      return () => clearTimeout(t);
+    }, [markAllRead]),
+  );
+
+  if (!profile) return <Loading />;
+  const tz = profile.timezone;
+  return (
+    <Screen>
+      <Header title="Alerts" sub="Reminders, missed doses and family updates" />
+      {items.length === 0 ? <Notice>Nothing yet. Alerts appear here as they happen.</Notice> : null}
+      {items.map((n) => {
+        const go = () => {
+          if (n.kind === 'circle') router.push(profile.role === 'patient' ? '/circle' : '/people');
+          else if (n.patient_id && n.patient_id !== profile.id) router.push({ pathname: '/person', params: { id: n.patient_id } });
+          else router.push('/today');
+        };
+        return (
+          <Pressable key={n.id} accessibilityRole="button" onPress={go}>
+            <Card style={{ borderLeftWidth: 6, borderLeftColor: COLOR[n.kind], opacity: n.read_at ? 0.75 : 1 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                <T style={{ fontWeight: '700', flex: 1 }}>{n.title}</T>
+                {!n.read_at ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: C.primary, marginTop: 7 }} /> : null}
+              </View>
+              <T variant="small">{n.body}</T>
+              <T variant="small" style={{ marginTop: 4 }}>
+                {new Date(n.created_at).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: tz })}
+                {n.push_sent_at ? ' · sent to devices' : ''}
+              </T>
+            </Card>
+          </Pressable>
+        );
+      })}
+    </Screen>
+  );
+}

@@ -1,0 +1,4 @@
+project_id = "mednest"
+
+[functions.send-push]
+verify_jwt = false
