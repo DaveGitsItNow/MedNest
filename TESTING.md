@@ -12,7 +12,7 @@ Use made-up names and medicines. You need two devices or two different browsers 
 
 1. On Device A, open **Family → Create and share an invite**. Copy the link (or note the 8-letter code).
 2. On Device B, open the link. Choose **Create an account → I help a family member** ("Dave").
-3. Back on Device A, **Family** shows Dave's request. Choose whether he gets missed-dose alerts and whether he can edit medicines, then **Approve**.
+3. Back on Device A, **Family** shows Dave's request. Choose whether he gets missed-dose alerts and whether he can confirm doses for Tom, then **Approve**. (Only Tom can add or change medicines.)
 4. Device B's **My people** now shows Tom. Dave sees nothing until Tom approves.
 
 ## 3. Confirm a dose
@@ -46,9 +46,11 @@ Alerts always appear in the **Alerts** tab, even with notifications off.
 
 - Sign in as Dave and try to open another person's page link: you'll see "You don't have access."
 - Remove Dave from Tom's circle: Dave's view empties immediately.
-- Put Device B in a different time zone (Settings shows it): times are still shown in Tom's time.
+- Put Device B in a different time zone (Settings shows it): times are still Tom's, labeled with his zone, e.g. "(Eastern Time)".
 - Delete an account in Settings: everything for that account is erased.
 
 ## Reporting problems
 
 Note the device, browser, the account role, what you tapped and what you expected.
+
+For the structured family pilot (roles, tasks and the optional survey), see [PILOT.md](PILOT.md).
