@@ -28,6 +28,11 @@ async function step(name, fn) {
     result(name, true, detail ?? '');
   } catch (e) {
     result(name, false, e.message.split('\n')[0]);
+    // What each person was looking at, so a failure can be understood from the log alone.
+    for (const [page, who] of [[A, 'Tom'], [B, 'Dave']]) {
+      const text = await page.locator('body').innerText().catch(() => '(no page)');
+      log(`[${who} at ${page.url()}] ${text.replace(/\s+/g, ' ').slice(0, 700)}`);
+    }
     await snap(A, `fail-tom`).catch(() => {});
     await snap(B, `fail-dave`).catch(() => {});
     throw e;
