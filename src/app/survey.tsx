@@ -21,7 +21,7 @@ function Scale({ q, lo, hi, value, onChange }: { q: string; lo: string; hi: stri
       <T style={{ fontWeight: '700' }}>{q}</T>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
         {[1, 2, 3, 4, 5].map((n) => (
-          <Chip key={n} label={String(n)} on={value === n} onPress={() => onChange(n)} />
+          <Chip radio key={n} label={String(n)} on={value === n} onPress={() => onChange(n)} />
         ))}
       </View>
       <T variant="small">
@@ -73,16 +73,16 @@ export default function Survey() {
       <Card style={{ marginTop: 12 }}>
         <T style={{ fontWeight: '700' }}>How did you use MedNest?</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
-          <Chip label="I took the medicines" on={role === 'patient'} onPress={() => setRole('patient')} />
-          <Chip label="I helped someone" on={role === 'caregiver'} onPress={() => setRole('caregiver')} />
-          <Chip label="Both" on={role === 'both'} onPress={() => setRole('both')} />
+          <Chip radio label="I took the medicines" on={role === 'patient'} onPress={() => setRole('patient')} />
+          <Chip radio label="I helped someone" on={role === 'caregiver'} onPress={() => setRole('caregiver')} />
+          <Chip radio label="Both" on={role === 'both'} onPress={() => setRole('both')} />
         </View>
         <T style={{ fontWeight: '700', marginTop: 12 }}>On what?</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
-          <Chip label="iPhone" on={device === 'iphone'} onPress={() => setDevice('iphone')} />
-          <Chip label="Android" on={device === 'android'} onPress={() => setDevice('android')} />
-          <Chip label="Computer" on={device === 'computer'} onPress={() => setDevice('computer')} />
-          <Chip label="Other" on={device === 'other'} onPress={() => setDevice('other')} />
+          <Chip radio label="iPhone" on={device === 'iphone'} onPress={() => setDevice('iphone')} />
+          <Chip radio label="Android" on={device === 'android'} onPress={() => setDevice('android')} />
+          <Chip radio label="Computer" on={device === 'computer'} onPress={() => setDevice('computer')} />
+          <Chip radio label="Other" on={device === 'other'} onPress={() => setDevice('other')} />
         </View>
         {SCALES.map((s) => (
           <Scale key={s.key} q={s.q} lo={s.lo} hi={s.hi} value={answers[s.key]} onChange={(n) => setAnswers({ ...answers, [s.key]: n })} />

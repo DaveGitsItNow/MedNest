@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 
+import { ChangeList } from '@/components/Changes';
 import { C } from '@/components/theme';
 import { BackLink, Badge, Button, Card, Header, Loading, Notice, Screen, T } from '@/components/ui';
 import { unitsText, usePatientData } from '@/lib/data';
@@ -14,7 +15,7 @@ export default function Medicines() {
   const params = useLocalSearchParams<{ patient?: string }>();
   const patientId = params.patient || profile?.id;
   const own = patientId === profile?.id;
-  const { patient, meds, loading, error } = usePatientData(patientId);
+  const { patient, meds, versions, loading, error } = usePatientData(patientId);
   // Pilot rule: only the patient adds or changes their medicines. Family members can view.
   const canManage = own;
   const active = meds.filter((m) => m.active);
@@ -70,6 +71,7 @@ export default function Medicines() {
           onPress={() => router.push({ pathname: '/medicine', params: { patient: patientId } })}
         />
       ) : null}
+      {patient ? <ChangeList versions={versions} patientTz={patient.timezone} viewerId={profile.id} /> : null}
       <Card style={{ marginTop: 16 }}>
         <T style={{ fontWeight: '700' }}>Interaction checks are not turned on</T>
         <T variant="small">

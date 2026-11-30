@@ -12,8 +12,19 @@ import {
   type DeviceDelivery,
   type DeviceNotifyState,
 } from '@/lib/notifications';
+import { zoneName } from '@/lib/data';
 import { useSession } from '@/lib/session';
 import { errorText, supabase } from '@/lib/supabase';
+
+const US_ZONES = [
+  { tz: 'America/New_York', label: 'Eastern' },
+  { tz: 'America/Chicago', label: 'Central' },
+  { tz: 'America/Denver', label: 'Mountain' },
+  { tz: 'America/Phoenix', label: 'Arizona' },
+  { tz: 'America/Los_Angeles', label: 'Pacific' },
+  { tz: 'America/Anchorage', label: 'Alaska' },
+  { tz: 'Pacific/Honolulu', label: 'Hawaii' },
+];
 
 function deviceTz() {
   try {
@@ -167,16 +178,33 @@ export default function Settings() {
         How you use MedNest
       </T>
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-        <Chip label="I take medicines" on={profile.role === 'patient'} onPress={() => update({ role: 'patient' }, 'Switched. Your home screen is now Today.').then(() => router.replace('/today'))} />
-        <Chip label="I help a family member" on={profile.role === 'caregiver'} onPress={() => update({ role: 'caregiver' }, 'Switched. Your home screen is now My people.').then(() => router.replace('/people'))} />
+        <Chip radio label="I take medicines" on={profile.role === 'patient'} onPress={() => update({ role: 'patient' }, 'Switched. Your home screen is now Today.').then(() => router.replace('/today'))} />
+        <Chip radio label="I help a family member" on={profile.role === 'caregiver'} onPress={() => update({ role: 'caregiver' }, 'Switched. Your home screen is now My people.').then(() => router.replace('/people'))} />
       </View>
 
       <T variant="label" style={{ marginTop: 16 }}>
         Time zone
       </T>
-      <T variant="small">Dose times use {profile.timezone}.</T>
+      <T variant="small">
+        {profile.role === 'patient'
+          ? `Your dose times are in ${zoneName(profile.timezone)}. Family members elsewhere see them labeled with this zone.`
+          : `Your time zone: ${zoneName(profile.timezone)}.`}
+      </T>
+      <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
+        {US_ZONES.map((z) => (
+          <Chip
+            key={z.tz}
+            label={z.label}
+            on={profile.timezone === z.tz}
+            onPress={() => update({ timezone: z.tz }, `Saved. Dose times now use ${zoneName(z.tz)}; each stays at the same clock time.`)}
+          />
+        ))}
+      </View>
+      {tz && tz !== profile.timezone && !US_ZONES.some((z) => z.tz === tz) ? (
+        <Button title={`Use this device’s time zone (${zoneName(tz)})`} kind="secondary" onPress={() => update({ timezone: tz })} />
+      ) : null}
       {tz && tz !== profile.timezone ? (
-        <Button title={`Use this device’s time zone (${tz})`} kind="secondary" onPress={() => update({ timezone: tz })} />
+        <T variant="small">This device is set to {zoneName(tz)}.</T>
       ) : null}
 
       {profile.role === 'patient' ? (
@@ -193,7 +221,7 @@ export default function Settings() {
           </T>
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             {[15, 30, 60, 120].map((m) => (
-              <Chip key={m} label={m === 60 ? '1 hour' : m === 120 ? '2 hours' : `${m} minutes`} on={profile.grace_minutes === m} onPress={() => update({ grace_minutes: m })} />
+              <Chip radio key={m} label={m === 60 ? '1 hour' : m === 120 ? '2 hours' : `${m} minutes`} on={profile.grace_minutes === m} onPress={() => update({ grace_minutes: m })} />
             ))}
           </View>
           <Button title="See my history" kind="secondary" onPress={() => router.push('/history')} />

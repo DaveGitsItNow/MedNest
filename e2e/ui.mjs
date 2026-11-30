@@ -200,12 +200,16 @@ try {
     return `new ${clock(later)} time appears for both; the confirmed earlier dose is unchanged`;
   });
 
-  await step('Caregiver can view medicines but not change them', async () => {
+  await step('Caregiver can view medicines (and their change history) but not change them', async () => {
     const personUrl = B.url();
     await B.getByRole('button', { name: 'See medicines' }).click();
     await B.getByText(/Only Tom can add or change medicines/).filter({ visible: true }).first().waitFor();
     if (await B.getByRole('button', { name: 'Add a medicine' }).count()) throw new Error('caregiver was offered "Add a medicine"');
     if (await B.getByRole('button', { name: /^Edit / }).count()) throw new Error('caregiver was offered an edit button');
+    // The change Tom just made is listed with before → after and who made it.
+    await B.getByText('Testamol (fictional) changed').filter({ visible: true }).first().waitFor();
+    await B.getByText(/^Times: .+ → .+/).filter({ visible: true }).first().waitFor();
+    await B.getByText(/· by Tom$/).filter({ visible: true }).first().waitFor();
     await B.goto(personUrl);
     await B.getByRole('button', { name: /Send Tom a reminder/ }).waitFor();
   });

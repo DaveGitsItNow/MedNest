@@ -180,11 +180,12 @@ export function Field({
   );
 }
 
-export function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+/** A tappable option. `radio` for pick-one groups (screen readers announce "1 of 5, selected"). */
+export function Chip({ label, on, onPress, radio }: { label: string; on: boolean; onPress: () => void; radio?: boolean }) {
   return (
     <Pressable
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: on }}
+      accessibilityRole={radio ? 'radio' : 'checkbox'}
+      accessibilityState={radio ? { selected: on, checked: on } : { checked: on }}
       onPress={onPress}
       style={[s.chip, on && s.chipOn]}
     >
