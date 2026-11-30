@@ -203,7 +203,7 @@ try {
   await step('Caregiver can view medicines but not change them', async () => {
     const personUrl = B.url();
     await B.getByRole('button', { name: 'See medicines' }).click();
-    await B.getByText(/Only Tom can add or change medicines/).first().waitFor();
+    await B.getByText(/Only Tom can add or change medicines/).filter({ visible: true }).first().waitFor();
     if (await B.getByRole('button', { name: 'Add a medicine' }).count()) throw new Error('caregiver was offered "Add a medicine"');
     if (await B.getByRole('button', { name: /^Edit / }).count()) throw new Error('caregiver was offered an edit button');
     await B.goto(personUrl);

@@ -148,6 +148,37 @@ try {
   check('No notification text names a medicine', !every.some((n) => /testamol|placebrin/i.test(n.title + n.body)), `${every.length} checked`);
   const pushed = every.filter((n) => n.push_sent_at && !n.push_error).length;
   log(`Closed-app push delivery: ${pushed ? `${pushed} sent` : 'not set up yet (notifications are in-app and live only)'}`);
+
+  // 4. Pilot regressions against the live database
+  const med = meds[0].id;
+  const { error: rfe } = await tom.db.rpc('record_refill', { p_medication: med, p_quantity: 30 });
+  const { data: q1 } = await tom.db.from('medications').select('quantity_set_at').eq('id', med).single();
+  await new Promise((r) => setTimeout(r, 1500));
+  await tom.db.rpc('record_refill', { p_medication: med, p_quantity: 30 });
+  const { data: q2 } = await tom.db.from('medications').select('quantity_set_at').eq('id', med).single();
+  check('Refilling 30 → 30 restarts the supply estimate', !rfe && q2?.quantity_set_at > q1?.quantity_set_at, rfe?.message ?? `${q1?.quantity_set_at} → ${q2?.quantity_set_at}`);
+
+  await tom.db.rpc('set_caregiver_permissions', { p_caregiver: dave.id, p_receives_alerts: true, p_can_manage_meds: true });
+  const { error: dm2 } = await dave.db.from('medications').insert({ patient_id: tom.id, name: 'X', dose_times: ['09:00:00'] });
+  const { data: dEdit } = await dave.db.from('medications').update({ name: 'Changed' }).eq('id', med).select('id');
+  check('A caregiver allowed to confirm doses still cannot add or edit medicines', !!dm2 && (dEdit ?? []).length === 0, dm2?.message);
+
+  await tom.db.from('medications').update({ dose_times: ['23:58:00'] }).eq('id', med);
+  const { data: vers } = await dave.db.from('medication_versions').select('change, dose_times').eq('medication_id', med).order('effective_from');
+  check('Editing a medicine keeps the earlier schedule as history', (vers ?? []).length >= 2, (vers ?? []).map((v) => `${v.change} ${v.dose_times}`).join(' → '));
+  const { data: kept } = await tom.db.from('dose_events').select('id').eq('medication_id', med);
+  check('The earlier confirmation is still on record after the edit', (kept ?? []).length === 1);
+
+  const { data: before } = await dave.db.from('notifications').select('id').eq('patient_id', tom.id);
+  await tom.db.from('care_links').delete().match({ patient_id: tom.id, caregiver_id: dave.id });
+  const [{ data: n }, { data: m }, { data: v }, { data: d }] = await Promise.all([
+    dave.db.from('notifications').select('id').eq('patient_id', tom.id),
+    dave.db.from('medications').select('id'),
+    dave.db.from('medication_versions').select('id'),
+    dave.db.from('dose_events').select('id'),
+  ]);
+  check('Removing a caregiver ends access and clears their alerts at once',
+    [n, m, v, d].every((x) => (x ?? []).length === 0), `alerts ${before?.length ?? 0} → ${n?.length}, medicines ${m?.length}, history ${v?.length}, doses ${d?.length}`);
 } catch (e) {
   result('Run completed', false, e.message);
 } finally {
