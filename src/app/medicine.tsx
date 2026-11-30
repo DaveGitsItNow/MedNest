@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { BackLink, Button, Card, Chip, ConfirmButton, Field, Loading, Notice, Screen, T } from '@/components/ui';
 import { useSession } from '@/lib/session';
 import { errorText, supabase } from '@/lib/supabase';
-import { formatClock, minutesToTime, parseClock, timeToMinutes } from '@/lib/time';
+import { formatClock, minutesToTime, needsMeridiem, parseClock, timeToMinutes } from '@/lib/time';
 import type { Medication } from '@/lib/types';
 
 const QUICK = [
@@ -61,8 +61,9 @@ export default function MedicineForm() {
   }
 
   function addCustom() {
+    if (needsMeridiem(custom)) return setError(`Add AM or PM, for example ${custom.trim()} PM.`);
     const m = parseClock(custom);
-    if (m == null) return setError('Enter a time like 7:30 AM or 19:30.');
+    if (m == null) return setError('Enter a time like 7:30 AM or 7:30 PM.');
     setError(null);
     if (!times.includes(m)) setTimes([...times, m].sort((a, b) => a - b));
     setCustom('');
@@ -136,7 +137,7 @@ export default function MedicineForm() {
       </View>
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
         <View style={{ flex: 1 }}>
-          <Field label="Another time" value={custom} onChangeText={setCustom} placeholder="7:30 AM" onSubmitEditing={addCustom} />
+          <Field label="Another time" value={custom} onChangeText={setCustom} placeholder="7:30 PM" hint="Include AM or PM." onSubmitEditing={addCustom} />
         </View>
         <Button title="Add time" kind="secondary" onPress={addCustom} />
       </View>

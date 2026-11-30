@@ -76,6 +76,15 @@ export function parseClock(input: string): number | null {
   return h * 60 + min;
 }
 
+/** True when a typed time needs AM or PM to be clear, such as "1:23". */
+export function needsMeridiem(input: string): boolean {
+  const s = input.trim().toLowerCase();
+  const m = s.match(/^(\d{1,2})(?::\d{2})?$/);
+  if (!m) return false;
+  const h = Number(m[1]);
+  return h >= 1 && h <= 12;
+}
+
 export function slotStatus(opts: {
   date: string;
   slotMinutes: number;

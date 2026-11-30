@@ -5,6 +5,7 @@ import {
   daysOfSupply,
   existedAt,
   formatClock,
+  needsMeridiem,
   parseClock,
   slotName,
   slotStatus,
@@ -74,4 +75,12 @@ test('days of supply counts units per dose and elapsed days', () => {
   assert.equal(daysOfSupply({ quantity: 60, unitsPerDose: 2, dosesPerDay: 2, setAtIso: '2026-11-19T00:00:00Z', now }), 5);
   assert.equal(daysOfSupply({ quantity: 10, unitsPerDose: 1, dosesPerDay: 1, setAtIso: '2026-10-01T00:00:00Z', now }), 0);
   assert.equal(daysOfSupply({ quantity: null, unitsPerDose: 1, dosesPerDay: 1, setAtIso: null, now }), null);
+});
+
+test('ambiguous times ask for AM or PM', () => {
+  assert.equal(needsMeridiem('1:23'), true);
+  assert.equal(needsMeridiem('12:30'), true);
+  assert.equal(needsMeridiem('1:23 am'), false);
+  assert.equal(needsMeridiem('13:15'), false);
+  assert.equal(needsMeridiem('0:30'), false);
 });
