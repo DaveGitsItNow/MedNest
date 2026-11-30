@@ -200,18 +200,41 @@ try {
     return `new ${clock(later)} time appears for both; the confirmed earlier dose is unchanged`;
   });
 
-  await step('Caregiver can view medicines (and their change history) but not change them', async () => {
+  await step('Caregiver sees the change history and adds a medicine for Tom', async () => {
     const personUrl = B.url();
     await B.getByRole('button', { name: 'See medicines' }).click();
-    await B.getByText(/Only Tom can add or change medicines/).filter({ visible: true }).first().waitFor();
-    if (await B.getByRole('button', { name: 'Add a medicine' }).count()) throw new Error('caregiver was offered "Add a medicine"');
-    if (await B.getByRole('button', { name: /^Edit / }).count()) throw new Error('caregiver was offered an edit button');
+    await B.getByText(/can add and change these medicines/).filter({ visible: true }).first().waitFor();
     // The change Tom just made is listed with before → after and who made it.
     await B.getByText('Testamol (fictional) changed').filter({ visible: true }).first().waitFor();
     await B.getByText(/^Times: .+ → .+/).filter({ visible: true }).first().waitFor();
     await B.getByText(/· by Tom$/).filter({ visible: true }).first().waitFor();
+    await B.getByRole('button', { name: 'Add a medicine for Tom' }).click();
+    await B.getByText(/will get an alert that you changed their medicines/).filter({ visible: true }).first().waitFor();
+    const later2 = Math.min(doseMin + 120, 23 * 60 + 57);
+    await B.getByLabel('Medicine name').filter({ visible: true }).fill('Nestamol (fictional)');
+    await B.getByLabel('Another time').filter({ visible: true }).fill(clock(later2));
+    await B.getByRole('button', { name: 'Add time' }).click();
+    await B.getByRole('checkbox', { name: 'Morning 8:00 AM' }).filter({ visible: true }).click(); // turn off the default
+    await B.getByRole('button', { name: 'Save medicine' }).click();
+    await B.getByText('Nestamol (fictional) added').filter({ visible: true }).first().waitFor();
+    await snap(B, 'caregiver-added-medicine');
     await B.goto(personUrl);
     await B.getByRole('button', { name: /Send Tom a reminder/ }).waitFor();
+    return `added for ${clock(later2)} Tom's time`;
+  });
+
+  await step('Tom is alerted and sees who added it (traceability)', async () => {
+    await A.getByText('Dave changed your medicines').first().waitFor({ timeout: 40000 });
+    await A.getByRole('tab', { name: 'Medicines' }).click();
+    await A.getByText('Nestamol (fictional) added').filter({ visible: true }).first().waitFor();
+    await A.getByText(/· by Dave$/).filter({ visible: true }).first().waitFor();
+    await A.getByRole('button', { name: 'See all activity' }).click();
+    await A.getByText('Testamol (fictional) confirmed').filter({ visible: true }).first().waitFor();
+    await A.getByText('Testamol (fictional) confirmation undone').filter({ visible: true }).first().waitFor();
+    await A.getByText('Dave approved').filter({ visible: true }).first().waitFor();
+    await snap(A, 'patient-activity');
+    await A.getByRole('link', { name: '‹ Back' }).filter({ visible: true }).first().click();
+    await A.getByRole('tab', { name: 'Today' }).click();
   });
 
   await step('Caregiver sends a reminder; patient receives it', async () => {

@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { BackLink, Button, Card, Chip, ConfirmButton, Field, Loading, Notice, Screen, T } from '@/components/ui';
+import { useMyLinks } from '@/lib/data';
 import { useSession } from '@/lib/session';
 import { errorText, supabase } from '@/lib/supabase';
 import { daysOfSupply, formatClock, minutesToTime, needsMeridiem, parseClock, timeToMinutes } from '@/lib/time';
@@ -22,6 +23,10 @@ export default function MedicineForm() {
   const patientId = params.patient || profile?.id;
   const editing = !!params.id;
   const own = patientId === profile?.id;
+  const { asCaregiver, loading: linksLoading } = useMyLinks(profile?.id);
+  const link = asCaregiver.find((l) => l.patient_id === patientId && l.status === 'active');
+  const allowed = own || !!link;
+  const whose = own ? '' : link?.patient?.display_name ?? 'They';
 
   const [loaded, setLoaded] = useState(!editing);
   const [name, setName] = useState('');
@@ -123,12 +128,12 @@ export default function MedicineForm() {
     else router.back();
   }
 
-  if (!profile || !loaded) return <Loading />;
-  if (!own) {
+  if (!profile || !loaded || (!own && linksLoading)) return <Loading />;
+  if (!allowed) {
     return (
       <Screen nav={false}>
         <BackLink />
-        <Notice>In this pilot, only the person who takes a medicine can add or change it.</Notice>
+        <Notice>Only the person and the family members they approved can add or change these medicines.</Notice>
       </Screen>
     );
   }
@@ -139,8 +144,14 @@ export default function MedicineForm() {
     <Screen nav={false}>
       <BackLink />
       <T variant="title" accessibilityRole="header">
-        {editing ? 'Edit medicine' : 'Add a medicine'}
+        {editing ? 'Edit medicine' : own ? 'Add a medicine' : `Add a medicine for ${whose}`}
       </T>
+      {!own ? (
+        <Notice>
+          {whose} will get an alert that you changed their medicines, and this change is listed with your name. Check the details with {whose} or
+          their pharmacist.
+        </Notice>
+      ) : null}
       <Field label="Medicine name" value={name} onChangeText={setName} placeholder="For example, Lisinopril" autoCapitalize="words" />
       <Field label="Strength (optional)" value={strength} onChangeText={setStrength} placeholder="For example, 10 mg" />
       <Field

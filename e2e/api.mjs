@@ -72,8 +72,8 @@ try {
   check('A stranger sees none of them', evem?.length === 0, `${evem?.length} rows`);
   const { error: en } = await eve.db.rpc('send_nudge', { p_patient: tom.id });
   check('A stranger cannot message the patient', !!en, en?.message);
-  const { error: dm } = await dave.db.from('medications').insert({ patient_id: tom.id, name: 'X', dose_times: ['09:00:00'] });
-  check('A view-only caregiver cannot add medicines', !!dm, dm?.message);
+  const { error: dm } = await eve.db.from('medications').insert({ patient_id: tom.id, name: 'X', dose_times: ['09:00:00'] });
+  check('Someone outside the circle cannot add medicines', !!dm, dm?.message);
 
   // Live notification feeds
   const inbox = { tom: [], dave: [] };
@@ -158,10 +158,17 @@ try {
   const { data: q2 } = await tom.db.from('medications').select('quantity_set_at').eq('id', med).single();
   check('Refilling 30 → 30 restarts the supply estimate', !rfe && q2?.quantity_set_at > q1?.quantity_set_at, rfe?.message ?? `${q1?.quantity_set_at} → ${q2?.quantity_set_at}`);
 
-  await tom.db.rpc('set_caregiver_permissions', { p_caregiver: dave.id, p_receives_alerts: true, p_can_manage_meds: true });
-  const { error: dm2 } = await dave.db.from('medications').insert({ patient_id: tom.id, name: 'X', dose_times: ['09:00:00'] });
-  const { data: dEdit } = await dave.db.from('medications').update({ name: 'Changed' }).eq('id', med).select('id');
-  check('A caregiver allowed to confirm doses still cannot add or edit medicines', !!dm2 && (dEdit ?? []).length === 0, dm2?.message);
+  const { data: dEdit, error: de } = await dave.db.from('medications').update({ strength: '20 mg' }).eq('id', med).select('id');
+  check('Anyone in the circle can change a medicine', !de && (dEdit ?? []).length === 1, de?.message);
+  const told = await waitFor(async () => {
+    const { data } = await tom.db.from('notifications').select('title, body').eq('kind', 'med_change');
+    return data?.[0];
+  }, 15000, 1000);
+  check('The patient is alerted when someone else changes their medicines', told && !/testamol|placebrin/i.test(told.title + told.body), told ? `"${told.title}"` : 'none');
+  const { data: trail } = await tom.db.from('medication_versions').select('changed_by_name').eq('medication_id', med).eq('change', 'edited');
+  const { data: refillLog } = await dave.db.from('audit_log').select('actor_name, action').eq('action', 'medications.refill');
+  check('Every change is traceable to a person', (trail ?? []).some((t) => t.changed_by_name === 'Dave') && (refillLog ?? []).length >= 2,
+    `edit by ${(trail ?? []).map((t) => t.changed_by_name).join(', ')}; ${refillLog?.length ?? 0} refills logged, visible to the circle`);
 
   await tom.db.from('medications').update({ dose_times: ['23:58:00'] }).eq('id', med);
   const { data: vers } = await dave.db.from('medication_versions').select('change, dose_times').eq('medication_id', med).order('effective_from');

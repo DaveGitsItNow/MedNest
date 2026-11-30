@@ -97,6 +97,7 @@ export default function Person() {
       <WeekStrip days={days} today={now.date} />
       <Button title="See full history" kind="secondary" onPress={() => router.push({ pathname: '/history', params: { patient: patient.id } })} />
       <Button title="See medicines" kind="secondary" onPress={() => router.push({ pathname: '/medicines', params: { patient: patient.id } })} />
+      <Button title="See activity" kind="secondary" onPress={() => router.push({ pathname: '/activity', params: { patient: patient.id } })} />
       {!missed.length ? <Button title={`Send ${patient.display_name} a reminder`} kind="quiet" busy={busy} onPress={nudge} /> : null}
 
       <T variant="h2">Your settings for {patient.display_name}</T>
@@ -114,9 +115,10 @@ export default function Person() {
       ) : null}
       <Card style={{ marginTop: 10 }}>
         <T variant="small">
+          {`You can add and change ${patient.display_name}’s medicines; ${patient.display_name} is told about every change. `}
           {canConfirm
-            ? `${patient.display_name} lets you confirm doses for them. Your name is shown on anything you confirm. Only ${patient.display_name} can add or change medicines.`
-            : `You can view only. ${patient.display_name} can let you confirm doses from their Family screen. Only ${patient.display_name} can add or change medicines.`}
+            ? `You can also confirm doses for ${patient.display_name}; your name is shown on anything you confirm.`
+            : `${patient.display_name} can let you confirm doses from their Family screen.`}
         </T>
       </Card>
       <ConfirmButton

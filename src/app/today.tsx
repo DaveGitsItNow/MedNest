@@ -103,6 +103,7 @@ export default function Today() {
             ))
           )}
           <Button title="See my last 7 days" kind="quiet" onPress={() => router.push('/history')} />
+          <Button title="See activity (who changed what)" kind="quiet" onPress={() => router.push('/activity')} />
         </>
       )}
 

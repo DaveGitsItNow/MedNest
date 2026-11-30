@@ -15,6 +15,7 @@ const COLOR: Record<AppNotification['kind'], string> = {
   nudge: C.loveLine,
   circle: C.primary,
   test: C.primary,
+  med_change: C.due,
 };
 
 /** Plain words for where a notification got to on the person's devices. */
@@ -56,6 +57,7 @@ export default function Inbox() {
       {items.map((n) => {
         const go = () => {
           if (n.kind === 'circle') router.push(profile.role === 'patient' ? '/circle' : '/people');
+          else if (n.kind === 'med_change') router.push('/medicines');
           else if (n.patient_id && n.patient_id !== profile.id) router.push({ pathname: '/person', params: { id: n.patient_id } });
           else router.push('/today');
         };

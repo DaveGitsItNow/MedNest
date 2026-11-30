@@ -273,7 +273,7 @@ alter table public.notifications add column if not exists push_attempts integer 
 alter table public.notifications add column if not exists push_next_attempt_at timestamptz;
 alter table public.notifications drop constraint if exists notifications_kind_check;
 alter table public.notifications add constraint notifications_kind_check
-  check (kind in ('dose_due', 'missed_dose', 'late_confirm', 'nudge', 'circle', 'test'));
+  check (kind in ('dose_due', 'missed_dose', 'late_confirm', 'nudge', 'circle', 'test', 'med_change'));  -- med_change: see 20261130000007
 
 create table if not exists public.push_deliveries (
   notification_id uuid not null references public.notifications(id) on delete cascade,

@@ -18,7 +18,10 @@ function PendingRequest({ link, onDone }: { link: LinkWithPeople; onDone: () => 
   return (
     <Card style={{ borderColor: C.due }}>
       <T style={{ fontWeight: '700' }}>{name} asked to join your family circle</T>
-      <T variant="small">Only approve people you know. You can change this or remove them at any time.</T>
+      <T variant="small">
+        Only approve people you know. Everyone you approve can see, add and change your medicines. You’ll get an alert for every change,
+        and Activity shows who did what. You can remove anyone at any time.
+      </T>
       <Toggle label={`Alert ${name} about missed doses`} value={alerts} onChange={setAlerts} />
       <Toggle label={`Let ${name} confirm doses for you`} sub="Their name is shown on anything they confirm. Only you can add or change medicines." value={manage} onChange={setManage} />
       {error ? <Notice kind="error">{error}</Notice> : null}
@@ -65,7 +68,7 @@ function Member({ link, onDone }: { link: LinkWithPeople; onDone: () => void }) 
   return (
     <Card>
       <T style={{ fontWeight: '700' }}>{name}</T>
-      <T variant="small">Can see your medicines and confirmations.</T>
+      <T variant="small">Can see, add and change your medicines. You’re alerted about every change.</T>
       <Toggle label="Missed-dose alerts" value={link.receives_alerts} onChange={(v) => setPerms(v, link.can_manage_meds)} />
       <Toggle
         label="Can confirm doses for you"

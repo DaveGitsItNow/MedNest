@@ -12,7 +12,7 @@ Use made-up names and medicines. You need two devices or two different browsers 
 
 1. On Device A, open **Family → Create and share an invite**. Copy the link (or note the 8-letter code).
 2. On Device B, open the link. Choose **Create an account → I help a family member** ("Dave").
-3. Back on Device A, **Family** shows Dave's request. Choose whether he gets missed-dose alerts and whether he can confirm doses for Tom, then **Approve**. (Only Tom can add or change medicines.)
+3. Back on Device A, **Family** shows Dave's request. Choose whether he gets missed-dose alerts and whether he can confirm doses for Tom, then **Approve**. (Everyone approved can add and change Tom's medicines; Tom is alerted about each change.)
 4. Device B's **My people** now shows Tom. Dave sees nothing until Tom approves.
 
 ## 3. Confirm a dose

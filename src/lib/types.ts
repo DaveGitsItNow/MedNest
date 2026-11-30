@@ -85,7 +85,7 @@ export interface AppNotification {
   recipient_id: string;
   patient_id: string | null;
   sender_id: string | null;
-  kind: 'dose_due' | 'missed_dose' | 'late_confirm' | 'nudge' | 'circle' | 'test';
+  kind: 'dose_due' | 'missed_dose' | 'late_confirm' | 'nudge' | 'circle' | 'test' | 'med_change';
   title: string;
   body: string;
   created_at: string;
@@ -93,4 +93,14 @@ export interface AppNotification {
   push_sent_at: string | null;
   push_error: string | null;
   push_attempts?: number;
+}
+
+export interface AuditEntry {
+  id: number;
+  at: string;
+  actor_id: string | null;
+  actor_name: string | null;
+  patient_id: string;
+  action: string; // e.g. dose_events.insert, care_links.update, medications.refill
+  detail: Record<string, unknown>;
 }

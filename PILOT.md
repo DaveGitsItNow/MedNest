@@ -34,14 +34,15 @@ Use a first name or nickname. Use made-up medicine names such as *Testamol 10 mg
 6. In Settings, set *Alert my family if a dose isn’t confirmed within* to **15 minutes**. Let one dose go unconfirmed until the alert, then confirm it late.
 7. Change one medicine's time. Open **See my last 7 days**: earlier days should be unchanged.
 8. Open a medicine and tap **I refilled it** (the same count is fine).
-9. On the last day, **remove Caregiver 2** from Family.
+9. When a family member changes one of your medicines, open the alert. Check **Medicines → Recent changes** and **Activity** show what changed and who did it.
+10. On the last day, **remove Caregiver 2** from Family.
 
 **Caregiver 1 (Burbank)**
 1. Open the invite link, create an account, tap **Send request**. Try typing the code by hand once.
 2. After approval: check that times are labeled **(Eastern Time)** and confirmations say who reported them.
 3. When a missed-dose alert arrives, open it, tap **Send … a reminder**, and watch for the late confirmation.
 4. Confirm one dose on the patient's behalf; check the patient sees your name on it.
-5. Check **See medicines** is view-only.
+5. Open **See medicines** and add one made-up medicine for the patient, or change one. Check the patient gets an alert and that **Activity** shows your name on it.
 
 **Caregiver 2**
 1. Join from the invite and follow along with alerts.
@@ -58,7 +59,7 @@ Report anything confusing, slow or wrong. A screenshot and the time it happened 
 ## Known limits in this pilot
 
 - Every-day medicines at set times only (no every-other-day, weekly or as-needed).
-- Interaction checking is **off** (it needs a licensed clinical database).
 - Supply numbers are **estimates**: a countdown from the count entered, assuming every dose is taken.
 - Web notifications can be held back by Focus, Sleep or Do Not Disturb. A native app is needed for time-sensitive alerts.
-- Only the patient can add or change medicines. Family members can view, and can confirm doses if the patient allows it.
+- Everyone in the circle can add and change the patient's medicines. Every change is listed with who made it, and the patient is alerted. Confirming doses for the patient is a separate permission the patient grants.
+- Interaction checking runs automatically once a licensed drug database is connected. Until then, every medicine says the check hasn't run.

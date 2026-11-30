@@ -5,7 +5,7 @@ import { Pressable, View } from 'react-native';
 import { ChangeList } from '@/components/Changes';
 import { C } from '@/components/theme';
 import { BackLink, Badge, Button, Card, Header, Loading, Notice, Screen, T } from '@/components/ui';
-import { unitsText, usePatientData } from '@/lib/data';
+import { unitsText, useMyLinks, usePatientData } from '@/lib/data';
 import { useSession } from '@/lib/session';
 import { daysOfSupply, formatClock, timeToMinutes } from '@/lib/time';
 
@@ -16,8 +16,10 @@ export default function Medicines() {
   const patientId = params.patient || profile?.id;
   const own = patientId === profile?.id;
   const { patient, meds, versions, loading, error } = usePatientData(patientId);
-  // Pilot rule: only the patient adds or changes their medicines. Family members can view.
-  const canManage = own;
+  // Everyone in the nest can add and change medicines; every change is kept with their name.
+  const { asCaregiver } = useMyLinks(profile?.id);
+  const member = asCaregiver.some((l) => l.patient_id === patientId && l.status === 'active');
+  const canManage = own || member;
   const active = meds.filter((m) => m.active);
 
   if (!profile) return <Loading />;
@@ -26,8 +28,11 @@ export default function Medicines() {
       {!own ? <BackLink /> : null}
       <Header title={own ? 'Medicines' : `${patient?.display_name ?? ''}’s medicines`} sub={`${active.length} active`} />
       {error ? <Notice kind="error">{error}</Notice> : null}
-      {!own && !canManage ? (
-        <Notice>You can view this list. Only {patient?.display_name ?? 'they'} can add or change medicines.</Notice>
+      {!own && member ? (
+        <Notice>
+          Everyone in {patient?.display_name ?? 'their'}’s circle can add and change these medicines. {patient?.display_name ?? 'They'} is told about
+          every change, and each one is listed with who made it.
+        </Notice>
       ) : null}
       {loading ? <Loading /> : null}
       {!loading && active.length === 0 ? <Notice>No medicines yet.</Notice> : null}
@@ -66,12 +71,17 @@ export default function Medicines() {
       })}
       {canManage ? (
         <Button
-          title="Add a medicine"
+          title={own ? 'Add a medicine' : `Add a medicine for ${patient?.display_name ?? 'them'}`}
           big
           onPress={() => router.push({ pathname: '/medicine', params: { patient: patientId } })}
         />
       ) : null}
       {patient ? <ChangeList versions={versions} patientTz={patient.timezone} viewerId={profile.id} /> : null}
+      <Button
+        title="See all activity"
+        kind="secondary"
+        onPress={() => router.push({ pathname: '/activity', params: { patient: patientId } })}
+      />
       <Card style={{ marginTop: 16 }}>
         <T style={{ fontWeight: '700' }}>Interaction checks are not turned on</T>
         <T variant="small">

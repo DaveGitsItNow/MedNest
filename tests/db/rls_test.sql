@@ -69,8 +69,6 @@ select approve_caregiver(:dave, true, false);
 set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
 select t_eq((select count(*) from medications), 1, 'approved caregiver sees medicines');
 select t_eq((select count(*) from notifications where kind = 'circle'), 1, 'caregiver is told about approval');
-select t_fails($$insert into medications (patient_id, name, dose_times) values ('11111111-1111-1111-1111-111111111111', 'Aspirin', array['09:00']::time[])$$);
-select t_eq(t_rows($$update medications set name = 'Changed'$$), 0, 'view-only caregiver cannot edit medicines');
 select t_fails($$insert into dose_events (patient_id, medication_id, scheduled_date, scheduled_time) select patient_id, id, current_date, '08:00' from medications$$);
 select t_fails($$select set_caregiver_permissions('22222222-2222-2222-2222-222222222222', true, true)$$);
 select set_my_alerts(:tom, false);
@@ -80,8 +78,6 @@ select set_my_alerts(:tom, true);
 set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 select set_caregiver_permissions(:dave, true, true);
 set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
-select t_fails($$insert into medications (patient_id, name, dose_times) values ('11111111-1111-1111-1111-111111111111', 'Vitamin D3', array['08:00']::time[])$$);
-select t_eq(t_rows($$update medications set name = 'Changed'$$), 0, 'even a caregiver allowed to confirm doses cannot edit medicines');
 select t_eq((select count(*) from circle_people('11111111-1111-1111-1111-111111111111')), 2, 'caregiver sees the names of everyone in the circle');
 set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 insert into medications (patient_id, name, dose_times) values (:tom, 'Vitamin D3', array['08:00']::time[]);
@@ -218,8 +214,9 @@ set role authenticated;
 set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 select record_refill(id, 30) from medications where name = 'Lisinopril';
 select t_eq((select count(*) from medications where name = 'Lisinopril' and quantity_set_at > now() - interval '1 minute'), 1, 'refilling 30 to 30 restarts the estimate');
+set request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
+select t_fails($$select record_refill('00000000-0000-0000-0000-000000000000', 10)$$);
 set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
-select t_fails($$select record_refill(id, 10) from medications where name = 'Lisinopril'$$);
 select t_fails('select send_test_notification()');
 reset role;
 delete from notifications;
@@ -297,3 +294,42 @@ set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 select t_fails($$select register_push_subscription('http://insecure.test/x', 'k', 'a')$$);
 reset role;
 delete from push_subscriptions where endpoint like 'https://push.example.test/%';
+
+-- Everyone in the nest can add and change medicines; the person is told --------
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+select create_invite() as code9 \gset
+set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+select accept_invite(:'code9') is not null as ok9 \gset
+select t_fails($$insert into medications (patient_id, name, dose_times) values ('11111111-1111-1111-1111-111111111111', 'X', array['09:00']::time[])$$);
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+select approve_caregiver(:dave, true, false);
+reset role;
+delete from notifications;
+set role authenticated;
+set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+insert into medications (patient_id, name, dose_times) values (:tom, 'Nestamol', array['21:00']::time[]);
+update medications set strength = '5 mg' where name = 'Nestamol';
+select t_eq((select count(*) from medication_versions where changed_by_name = 'Dave'), 2, 'a circle member can add and change a medicine, and each change keeps their name');
+select record_refill(id, 20) from medications where name = 'Nestamol';
+select t_eq((select count(*) from medications where name = 'Nestamol' and quantity_on_hand = 20), 1, 'a circle member can record a refill');
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+select t_eq((select count(*) from notifications where kind = 'med_change' and title = 'Dave changed your medicines'), 1, 'the person is alerted (once a minute at most) when someone else changes their medicines');
+select t_eq((select count(*) from notifications where kind = 'med_change' and body ilike '%nestamol%'), 0, 'and the alert does not name the medicine');
+update medications set active = false where name = 'Nestamol';
+select t_eq((select count(*) from notifications where kind = 'med_change'), 1, 'the person is not alerted about their own changes');
+set request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
+select t_fails($$insert into medications (patient_id, name, dose_times) values ('11111111-1111-1111-1111-111111111111', 'X', array['09:00']::time[])$$);
+select t_eq(t_rows($$update medications set name = 'X' where patient_id = '11111111-1111-1111-1111-111111111111'$$), 0, 'someone outside the circle cannot change medicines');
+reset role;
+
+-- Traceability: names on every entry, readable by the whole nest ---------------
+set role authenticated;
+set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+select t_eq((select count(*) from audit_log where action = 'medications.refill' and actor_name = 'Dave'
+              and detail ->> 'medication_name' = 'Nestamol'), 1, 'a refill is logged with who did it and which medicine');
+select t_eq((select count(*) > 0 from audit_log where action = 'care_links.update' and actor_name = 'Tom'
+              and detail -> 'was' ->> 'status' = 'pending' and detail ->> 'status' = 'active')::int, 1, 'approval is logged with before and after');
+set request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
+select t_eq((select count(*) from audit_log where patient_id = '11111111-1111-1111-1111-111111111111'), 0, 'someone outside the circle sees none of the trail');
+reset role;
