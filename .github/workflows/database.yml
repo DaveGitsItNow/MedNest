@@ -40,7 +40,7 @@ jobs:
           version: latest
       - name: Deploy push sender
         if: steps.creds.outputs.ready == 'true'
-        run: supabase functions deploy send-push --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api
+        run: supabase functions deploy send-push --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes
       - name: Check the push sender answers
         if: steps.creds.outputs.ready == 'true'
         run: |
