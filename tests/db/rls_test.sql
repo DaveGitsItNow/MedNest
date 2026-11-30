@@ -280,3 +280,20 @@ set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 select t_fails('select * from pilot_feedback');
 reset role;
 select t_eq((select count(*) from pilot_feedback), 1, 'one anonymous survey answer stored, unreadable to app users');
+
+-- A device moves to whoever turns notifications on there last ----------------
+set role authenticated;
+set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+select register_push_subscription('https://push.example.test/shared-device', 'k', 'a', 'test');
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+select register_push_subscription('https://push.example.test/shared-device', 'k2', 'a2', 'test');
+reset role;
+select t_eq((select count(*) from push_subscriptions where endpoint = 'https://push.example.test/shared-device'
+              and user_id = '11111111-1111-1111-1111-111111111111'), 1, 'the shared device now belongs only to the last account that turned it on');
+set role anon;
+select t_fails($$select register_push_subscription('https://push.example.test/x', 'k', 'a')$$);
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+select t_fails($$select register_push_subscription('http://insecure.test/x', 'k', 'a')$$);
+reset role;
+delete from push_subscriptions where endpoint like 'https://push.example.test/%';

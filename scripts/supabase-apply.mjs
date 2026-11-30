@@ -20,9 +20,28 @@ async function query(sql, label) {
   return text;
 }
 
+// Each migration is applied once, in order, inside a transaction together with
+// the record that it ran, so a failure leaves the database as it was. Already
+// applied migrations are not re-run (re-running briefly brought back earlier
+// rules while the later files were re-applied). REAPPLY_ALL=1 re-runs all.
+await query(
+  `create schema if not exists mednest_meta;
+   revoke all on schema mednest_meta from public, anon, authenticated;
+   create table if not exists mednest_meta.applied_migrations (name text primary key, applied_at timestamptz not null default now());`,
+  'migration ledger',
+);
+const done = new Set(JSON.parse(await query('select name from mednest_meta.applied_migrations', 'read ledger')).map((r) => r.name));
 const dir = 'supabase/migrations';
 for (const f of readdirSync(dir).filter((x) => x.endsWith('.sql')).sort()) {
-  await query(readFileSync(`${dir}/${f}`, 'utf8'), `migration ${f}`);
+  if (done.has(f) && process.env.REAPPLY_ALL !== '1') {
+    console.log(`· ${f} already applied`);
+    continue;
+  }
+  const name = f.replace(/'/g, "''");
+  await query(
+    `begin;\n${readFileSync(`${dir}/${f}`, 'utf8')}\n;insert into mednest_meta.applied_migrations (name) values ('${name}') on conflict (name) do update set applied_at = now();\ncommit;`,
+    `migration ${f}`,
+  );
 }
 
 if (process.env.SITE_URL) {

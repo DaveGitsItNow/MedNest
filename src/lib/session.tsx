@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import { isConfigured, supabase } from './supabase';
+import { forgetThisDevice } from './device';
 import type { Profile } from './types';
 
 interface SessionState {
@@ -73,6 +74,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       profile,
       refreshProfile: () => loadProfile(session?.user.id),
       signOut: async () => {
+        await forgetThisDevice();
         await supabase.auth.signOut();
         setProfile(null);
       },

@@ -213,14 +213,12 @@ export async function enableDeviceNotifications(userId: string): Promise<DeviceN
       }
       const json = sub.toJSON() as { endpoint?: string; keys?: { p256dh?: string; auth?: string } };
       if (json.endpoint && json.keys?.p256dh && json.keys?.auth) {
-        // Replace any earlier copy of this device's subscription.
-        await supabase.from('push_subscriptions').delete().eq('endpoint', json.endpoint);
-        const { error } = await supabase.from('push_subscriptions').insert({
-          user_id: userId,
-          endpoint: json.endpoint,
-          p256dh: json.keys.p256dh,
-          auth: json.keys.auth,
-          user_agent: navigator.userAgent.slice(0, 200),
+        // Saves this device for this account, taking it over from any account that used it before.
+        const { error } = await supabase.rpc('register_push_subscription', {
+          p_endpoint: json.endpoint,
+          p_p256dh: json.keys.p256dh,
+          p_auth: json.keys.auth,
+          p_user_agent: navigator.userAgent.slice(0, 200),
         });
         if (error) throw error;
       }
