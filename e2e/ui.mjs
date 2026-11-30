@@ -15,7 +15,8 @@ const mk = async (p) => {
   const page = await ctx.newPage();
   page.setDefaultTimeout(20000);
   page.on('pageerror', (e) => log(`[${p.name} page error] ${e.message}`));
-  page.on('console', (m) => m.type() === 'error' && log(`[${p.name} console error] ${m.text().slice(0, 300)}`));
+  page.on('console', (m) => m.type() === 'error' && log(`[${p.name} console error] ${m.text().slice(0, 200)} ${m.location()?.url ?? ''}`));
+  page.on('response', (r) => r.status() >= 400 && log(`[${p.name} HTTP ${r.status()}] ${r.request().method()} ${r.url().split('?')[0]}`));
   return page;
 };
 const A = await mk(tom);
@@ -126,7 +127,7 @@ try {
     await B.getByRole('switch', { name: /made-up medicine/ }).click();
     await B.getByRole('button', { name: 'Create account' }).click();
     await B.waitForURL(/join/);
-    const kept = await B.getByLabel('Invite code').inputValue();
+    const kept = await B.getByLabel('Invite code').filter({ visible: true }).inputValue();
     if (kept.toUpperCase() !== code) throw new Error(`after sign-up the code was "${kept}"`);
     await B.getByRole('button', { name: 'Send request' }).click();
     await B.getByText('Request sent').waitFor();
@@ -150,7 +151,7 @@ try {
     await B.getByText(/dose times confirmed today|Nothing scheduled/).first().waitFor({ timeout: 15000 });
     await B.getByRole('button', { name: 'Open Tom' }).click();
     await B.getByText(`· ${clock(doseMin)}`).first().waitFor();
-    await B.getByText(/Los Angeles time/).first().waitFor(); // times are Tom's, and labeled
+    await B.getByText(/Pacific Time/).first().waitFor(); // times are Tom's, and labeled
     await B.getByText(/1 unit per dose/).first().waitFor();
     await snap(B, 'caregiver-person-before');
   });

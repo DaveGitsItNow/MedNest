@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildDay, scheduledOn, zoneCity } from './day.ts';
+import { buildDay, scheduledOn, zoneCity, zoneName } from './day.ts';
 import type { DoseEvent, MedicationVersion } from './types.ts';
 
 const tz = 'America/New_York';
@@ -88,7 +88,9 @@ test('patient-local midnight: Tampa patient, Burbank viewer', () => {
   const versions = [v({ dose_times: ['23:30:00'] })];
   const s = scheduledOn('2026-11-29', versions, tampa);
   assert.equal(s.length, 1);
-  assert.equal(zoneCity(tampa), 'New York');
+  assert.equal(zoneName(tampa), 'Eastern Time'); // not "New York" for someone in Tampa
+  assert.equal(zoneName('America/Los_Angeles'), 'Pacific Time');
+  assert.equal(zoneName('UTC'), 'UTC time');
   assert.equal(zoneCity('America/Los_Angeles'), 'Los Angeles');
 });
 

@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { C } from '@/components/theme';
 import { BackLink, Badge, Card, Header, Loading, Notice, Screen, T } from '@/components/ui';
 import { WeekStrip } from '@/components/Week';
-import { lastDays, unitsText, usePatientData, useTick, zoneCity } from '@/lib/data';
+import { lastDays, unitsText, usePatientData, useTick, zoneName } from '@/lib/data';
 import { useSession } from '@/lib/session';
 import { formatClock, friendlyDate, slotName, zonedNow } from '@/lib/time';
 
@@ -59,7 +59,7 @@ export default function History() {
         </Card>
       ))}
       <T variant="small" style={{ textAlign: 'center' }}>
-        All times are {otherZone ? `${patient?.display_name}’s time (${zoneCity(tz)})` : `in ${zoneCity(tz)} time`}. Each day shows the schedule as it was that day, so editing or removing a medicine doesn’t change past days. Undoing a confirmation removes it from this list; every change is kept in the account’s audit log.
+        All times are {otherZone ? `${patient?.display_name}’s time (${zoneName(tz)})` : `in ${zoneName(tz)}`}. Each day shows the schedule as it was that day, so editing or removing a medicine doesn’t change past days. Undoing a confirmation removes it from this list; every change is kept in the account’s audit log.
       </T>
     </Screen>
   );

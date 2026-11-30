@@ -161,6 +161,19 @@ export function zoneCity(tz: string) {
   return (tz.split('/').pop() ?? tz).replace(/_/g, ' ');
 }
 
+/** "Eastern Time" for America/New_York (so a Tampa patient isn't labeled "New York"). */
+export function zoneName(tz: string) {
+  try {
+    const name = new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'longGeneric' })
+      .formatToParts(new Date())
+      .find((p) => p.type === 'timeZoneName')?.value;
+    if (name && !name.startsWith('GMT')) return name;
+  } catch {
+    // older browsers: fall through
+  }
+  return `${zoneCity(tz)} time`;
+}
+
 export function unitsText(units: number) {
   const n = Number(units);
   return n === 1 ? '1 unit per dose' : `${n} units per dose`;

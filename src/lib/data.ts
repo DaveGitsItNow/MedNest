@@ -5,7 +5,7 @@ import { Platform } from 'react-native';
 import { errorText, supabase } from './supabase';
 import { addDays, zonedNow } from './time';
 import type { CareLink, CirclePerson, DoseEvent, Medication, MedicationVersion, Profile } from './types';
-export { buildDay, daySummary, lastDays, unitsText, zoneCity, type MedView, type SlotView } from './day';
+export { buildDay, daySummary, lastDays, unitsText, zoneCity, zoneName, type MedView, type SlotView } from './day';
 import type { SlotView } from './day';
 
 /** Calls `fn` at most once per `ms`, trailing. */

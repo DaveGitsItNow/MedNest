@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { confirmSlot, undoSlot, unitsText, zoneCity, type SlotView } from '@/lib/data';
+import { confirmSlot, undoSlot, unitsText, zoneName, type SlotView } from '@/lib/data';
 import { errorText } from '@/lib/supabase';
 import { formatClock, slotName } from '@/lib/time';
 import { C } from './theme';
@@ -25,7 +25,7 @@ export function timeIn(iso: string, tz: string) {
 
 /**
  * One dose time with its medicines. Every time shown is the patient's own time;
- * when the viewer is in another zone it is labeled, e.g. "(New York time)".
+ * when the viewer is in another zone it is labeled, e.g. "(Eastern Time)".
  * `canConfirm` shows the one-tap button (the patient, or someone they allowed).
  */
 export function SlotCard({
@@ -51,7 +51,7 @@ export function SlotCard({
   const [error, setError] = useState<string | null>(null);
   const b = BADGE[slot.status];
   const border = { taken: C.done, due: C.due, missed: C.missed, later: C.line }[slot.status];
-  const zone = viewerTz !== patientTz ? ` (${zoneCity(patientTz)} time)` : '';
+  const zone = viewerTz !== patientTz ? ` (${zoneName(patientTz)})` : '';
   const label = `${slotName(slot.minutes)} · ${formatClock(slot.minutes)}`;
 
   async function run(fn: () => Promise<void>) {

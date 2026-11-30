@@ -6,7 +6,7 @@ import { SlotCard } from '@/components/DoseDay';
 import { C } from '@/components/theme';
 import { BackLink, Button, Card, ConfirmButton, Header, Loading, Notice, Screen, SyncNote, T, Toggle } from '@/components/ui';
 import { WeekStrip } from '@/components/Week';
-import { buildDay, daySummary, lastDays, useMyLinks, usePatientData, useTick, zoneCity } from '@/lib/data';
+import { buildDay, daySummary, lastDays, useMyLinks, usePatientData, useTick, zoneName } from '@/lib/data';
 import { useSession } from '@/lib/session';
 import { errorText, supabase } from '@/lib/supabase';
 import { formatClock, longDate, zonedNow } from '@/lib/time';
@@ -42,7 +42,7 @@ export default function Person() {
   const myTz = profile.timezone;
   const otherZone = myTz !== patient.timezone;
   const canConfirm = !!link?.can_manage_meds;
-  const zone = otherZone ? ` (${zoneCity(patient.timezone)} time)` : '';
+  const zone = otherZone ? ` (${zoneName(patient.timezone)})` : '';
 
   async function nudge() {
     setBusy(true);
@@ -57,11 +57,11 @@ export default function Person() {
       <BackLink label="My people" />
       <Header
         title={patient.display_name}
-        sub={`${longDate(now.date)}${otherZone ? ` · it’s ${formatClock(now.minutes)} in ${zoneCity(patient.timezone)}` : ''}`}
+        sub={`${longDate(now.date)}${otherZone ? ` · ${formatClock(now.minutes)} for ${patient.display_name} (${zoneName(patient.timezone)})` : ''}`}
       />
       <SyncNote lastSync={lastSync} offline={offline} onRetry={reload} />
       {otherZone ? (
-        <T variant="small">All times on this screen are {patient.display_name}’s time ({zoneCity(patient.timezone)}).</T>
+        <T variant="small">All times on this screen are {patient.display_name}’s time ({zoneName(patient.timezone)}).</T>
       ) : null}
 
       {missed.length ? (
