@@ -25,22 +25,6 @@ for (const f of readdirSync(dir).filter((x) => x.endsWith('.sql')).sort()) {
   await query(readFileSync(`${dir}/${f}`, 'utf8'), `migration ${f}`);
 }
 
-const lit = (s) => `'${String(s).replace(/'/g, "''")}'`;
-if (process.env.CRON_SECRET) {
-  const url = `https://${ref}.supabase.co/functions/v1/send-push`;
-  await query(
-    `do $$ declare v uuid; begin
-       select id into v from vault.secrets where name = 'mednest_push_url';
-       if v is null then perform vault.create_secret(${lit(url)}, 'mednest_push_url');
-       else perform vault.update_secret(v, ${lit(url)}); end if;
-       select id into v from vault.secrets where name = 'mednest_cron_secret';
-       if v is null then perform vault.create_secret(${lit(process.env.CRON_SECRET)}, 'mednest_cron_secret');
-       else perform vault.update_secret(v, ${lit(process.env.CRON_SECRET)}); end if;
-     end $$;`,
-    'push hand-off settings',
-  );
-}
-
 if (process.env.SITE_URL) {
   const site = process.env.SITE_URL.replace(/\/$/, '');
   const res = await fetch(`${api}/config/auth`, {

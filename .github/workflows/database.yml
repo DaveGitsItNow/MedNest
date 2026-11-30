@@ -4,14 +4,13 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['supabase/**', 'scripts/supabase-apply.mjs']
+    paths: ['supabase/**', 'scripts/supabase-apply.mjs', 'scripts/push-setup.mjs', '.github/workflows/database.yml']
 
 jobs:
   database:
     runs-on: ubuntu-latest
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      CRON_SECRET: ${{ secrets.CRON_SECRET }}
       SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
     steps:
       - uses: actions/checkout@v5
@@ -32,17 +31,22 @@ jobs:
       - name: Apply migrations and settings
         if: steps.creds.outputs.ready == 'true'
         run: node scripts/supabase-apply.mjs
+      - name: Set up push keys
+        if: steps.creds.outputs.ready == 'true'
+        run: node scripts/push-setup.mjs
       - uses: supabase/setup-cli@v1
-        if: steps.creds.outputs.ready == 'true' && env.CRON_SECRET != ''
+        if: steps.creds.outputs.ready == 'true'
         with:
           version: latest
       - name: Deploy push sender
-        if: steps.creds.outputs.ready == 'true' && env.CRON_SECRET != ''
+        if: steps.creds.outputs.ready == 'true'
         run: supabase functions deploy send-push --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api
-      - name: Set push sender secrets
-        if: steps.creds.outputs.ready == 'true' && env.CRON_SECRET != ''
-        run: >
-          supabase secrets set --project-ref "$SUPABASE_PROJECT_REF"
-          VAPID_PUBLIC_KEY="$EXPO_PUBLIC_VAPID_PUBLIC_KEY"
-          VAPID_PRIVATE_KEY="${{ secrets.VAPID_PRIVATE_KEY }}"
-          CRON_SECRET="$CRON_SECRET"
+      - name: Check the push sender answers
+        if: steps.creds.outputs.ready == 'true'
+        run: |
+          sleep 10
+          code=$(curl -s -o /tmp/push.json -w '%{http_code}' -X POST "$PUSH_URL" -H "x-cron-secret: $PUSH_CHECK_SECRET" -H 'Content-Type: application/json' -d '{}')
+          echo "push sender replied $code: $(cat /tmp/push.json)"
+          denied=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$PUSH_URL" -d '{}')
+          echo "without the secret it replied $denied (should be 403)"
+          [ "$code" = "200" ] && [ "$denied" = "403" ]

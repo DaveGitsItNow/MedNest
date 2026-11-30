@@ -132,6 +132,15 @@ export type DeviceNotifyState = {
   iosNeedsInstall: boolean; // iPhone Safari only supports web push from the Home Screen
 };
 
+let vapidKey: string | null = VAPID_PUBLIC_KEY || null;
+/** The push key is published by the server once the push sender is set up. */
+async function getVapidKey(): Promise<string | null> {
+  if (vapidKey) return vapidKey;
+  const { data } = await supabase.from('app_config').select('value').eq('key', 'vapid_public_key').maybeSingle();
+  vapidKey = (data as { value?: string } | null)?.value ?? null;
+  return vapidKey;
+}
+
 function b64ToBytes(b64: string) {
   const pad = '='.repeat((4 - (b64.length % 4)) % 4);
   const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
@@ -162,7 +171,7 @@ export async function getDeviceNotifyState(): Promise<DeviceNotifyState> {
     supported: hasNotification,
     permission: hasNotification ? Notification.permission : 'unsupported',
     pushReady,
-    pushAvailable: hasPush && !!VAPID_PUBLIC_KEY,
+    pushAvailable: hasPush && !!(await getVapidKey().catch(() => null)),
     iosNeedsInstall: isIOS && !standalone,
   };
 }
@@ -176,10 +185,11 @@ export async function enableDeviceNotifications(userId: string): Promise<DeviceN
   if ('serviceWorker' in navigator) {
     const reg = await navigator.serviceWorker.register(`${BASE_URL}/sw.js`, { scope: `${BASE_URL}/` });
     await navigator.serviceWorker.ready;
-    if (VAPID_PUBLIC_KEY && 'PushManager' in window) {
+    const key = await getVapidKey().catch(() => null);
+    if (key && 'PushManager' in window) {
       let sub = await reg.pushManager.getSubscription();
       if (!sub) {
-        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC_KEY) });
+        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) });
       }
       const json = sub.toJSON() as { endpoint?: string; keys?: { p256dh?: string; auth?: string } };
       if (json.endpoint && json.keys?.p256dh && json.keys?.auth) {
