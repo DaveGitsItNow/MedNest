@@ -15,6 +15,7 @@ const mk = async (p) => {
   const page = await ctx.newPage();
   page.setDefaultTimeout(20000);
   page.on('pageerror', (e) => log(`[${p.name} page error] ${e.message}`));
+  page.on('console', (m) => m.type() === 'error' && log(`[${p.name} console error] ${m.text().slice(0, 300)}`));
   return page;
 };
 const A = await mk(tom);
@@ -116,6 +117,7 @@ try {
   });
 
   await step('Caregiver signs up from the invite and requests to join', async () => {
+    await B.getByRole('button', { name: 'Create an account' }).click(); // right after typing, with the field still focused
     await B.waitForURL(/sign-up/);
     await B.getByRole('radio', { name: /help a family member/ }).click();
     await B.getByLabel('First name').fill(dave.name);
