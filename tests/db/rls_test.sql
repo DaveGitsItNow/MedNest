@@ -266,3 +266,17 @@ set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 select create_invite() as code3 \gset
 select t_fails(format('select accept_invite(%L)', :'code3'));
 reset role;
+
+-- Pilot survey: anonymous insert only, nobody reads answers through the API ----
+set role anon;
+insert into pilot_feedback (role, device, ease, clarity, confidence, peace_of_mind, likely_to_use, comment)
+  values ('caregiver', 'iphone', 4, 5, 4, 5, 4, 'Clear and simple');
+select t_fails('select * from pilot_feedback');
+select t_fails($$insert into pilot_feedback (role) values ('patient')$$);
+select t_fails($$insert into pilot_feedback (ease) values (9)$$);
+select t_fails($$update pilot_feedback set comment = 'x'$$);
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+select t_fails('select * from pilot_feedback');
+reset role;
+select t_eq((select count(*) from pilot_feedback), 1, 'one anonymous survey answer stored, unreadable to app users');

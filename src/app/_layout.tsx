@@ -11,7 +11,7 @@ import { SessionProvider, takePendingInvite, useSession } from '@/lib/session';
 import { homeFor } from '@/lib/routes';
 import { isConfigured } from '@/lib/supabase';
 
-const PUBLIC = ['/welcome', '/sign-in', '/sign-up', '/join', '/about'];
+const PUBLIC = ['/welcome', '/sign-in', '/sign-up', '/join', '/about', '/survey'];
 const AUTH_ONLY_ENTRY = ['/', '/welcome', '/sign-in', '/sign-up'];
 
 function useWebFonts() {

@@ -5,3 +5,4 @@ notifications
 app_config
 medication_versions
 push_deliveries
+pilot_feedback
