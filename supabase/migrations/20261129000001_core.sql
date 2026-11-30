@@ -630,6 +630,10 @@ grant execute on function public.delete_my_account() to authenticated;
 grant execute on function public.can_view_patient(uuid) to authenticated;
 grant execute on function public.can_manage_patient(uuid) to authenticated;
 grant execute on function public.is_linked(uuid) to authenticated;
+grant execute on function public.valid_timezone(text) to authenticated;
+grant execute on function public.fmt_time(time) to authenticated;
+-- The push sender (server-side, service role) reads the queue and device list.
+grant select, insert, update, delete on all tables in schema public to service_role;
 
 -- ---------------------------------------------------------------------------
 -- Live updates to signed-in apps (row-level security still applies)

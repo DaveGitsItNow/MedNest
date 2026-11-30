@@ -1,7 +1,7 @@
 -- Every minute: create reminders and missed-dose alerts, then (if the push
 -- sender is configured) hand new notifications to the send-push function.
-create extension if not exists pg_cron;
-create extension if not exists pg_net;
+create extension if not exists pg_cron with schema pg_catalog;
+create extension if not exists pg_net with schema extensions;
 
 create or replace function public.tick() returns integer
 language plpgsql security definer set search_path = public, pg_catalog as $$
