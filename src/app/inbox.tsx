@@ -51,7 +51,7 @@ export default function Inbox() {
               <T variant="small">{n.body}</T>
               <T variant="small" style={{ marginTop: 4 }}>
                 {new Date(n.created_at).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: tz })}
-                {n.push_sent_at ? ' · sent to devices' : ''}
+                {n.push_sent_at && !n.push_error ? ' · sent to your devices' : n.push_error === 'no devices' ? ' · in app only (notifications not turned on)' : n.push_error ? ' · device delivery failed' : ''}
               </T>
             </Card>
           </Pressable>
