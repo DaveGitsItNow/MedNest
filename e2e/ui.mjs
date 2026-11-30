@@ -228,6 +228,7 @@ try {
     await A.getByRole('tab', { name: 'Medicines' }).click();
     await A.getByText('Nestamol (fictional) added').filter({ visible: true }).first().waitFor();
     await A.getByText(/· by Dave$/).filter({ visible: true }).first().waitFor();
+    await A.getByText('Interaction check: not run').filter({ visible: true }).first().waitFor(); // requested automatically; no licensed source yet
     await A.getByRole('button', { name: 'See all activity' }).click();
     await A.getByText('Testamol (fictional) confirmed').filter({ visible: true }).first().waitFor();
     await A.getByText('Testamol (fictional) confirmation undone').filter({ visible: true }).first().waitFor();

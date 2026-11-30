@@ -333,3 +333,24 @@ select t_eq((select count(*) > 0 from audit_log where action = 'care_links.updat
 set request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
 select t_eq((select count(*) from audit_log where patient_id = '11111111-1111-1111-1111-111111111111'), 0, 'someone outside the circle sees none of the trail');
 reset role;
+
+-- Interaction checks are requested automatically on every change ---------------
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+insert into medications (patient_id, name, dose_times) values (:tom, 'Checkamol', array['10:00']::time[]);
+select t_eq((select count(*) from interaction_checks where patient_id = :tom and status = 'not_connected'
+              and medicines ? 'Checkamol'), 1, 'adding a medicine requests a check automatically; with no licensed source it says so');
+select t_fails($$update interaction_checks set status = 'checked'$$);
+set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+select t_eq((select count(*) from interaction_checks where patient_id = :tom), 1, 'the circle can see the check status');
+set request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
+select t_eq((select count(*) from interaction_checks where patient_id = :tom), 0, 'outsiders cannot');
+reset role;
+insert into app_config (key, value) values ('interaction_source', 'test-source') on conflict (key) do update set value = excluded.value;
+set role authenticated;
+set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+update medications set active = false where name = 'Checkamol';
+reset role;
+select t_eq((select count(*) from interaction_checks where patient_id = :tom and status = 'pending' and source = 'test-source'
+              and not medicines ? 'Checkamol'), 1, 'once a source is connected, any change (even by family) queues a fresh check of the current list');
+delete from app_config where key = 'interaction_source';

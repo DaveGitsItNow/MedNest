@@ -17,5 +17,7 @@ $P -d mednest_test -f supabase/migrations/20261130000006_device_handover.sql
 $P -d mednest_test -f supabase/migrations/20261130000006_device_handover.sql
 $P -d mednest_test -f supabase/migrations/20261130000007_nest_editing.sql
 $P -d mednest_test -f supabase/migrations/20261130000007_nest_editing.sql
+$P -d mednest_test -f supabase/migrations/20261130000008_interaction_checks.sql
+$P -d mednest_test -f supabase/migrations/20261130000008_interaction_checks.sql
 $P -d mednest_test -f tests/db/rls_test.sql
 echo "ALL DATABASE TESTS PASSED"

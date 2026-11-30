@@ -3,6 +3,7 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 
 import { ChangeList } from '@/components/Changes';
+import { InteractionCheck } from '@/components/InteractionCheck';
 import { C } from '@/components/theme';
 import { BackLink, Badge, Button, Card, Header, Loading, Notice, Screen, T } from '@/components/ui';
 import { unitsText, useMyLinks, usePatientData } from '@/lib/data';
@@ -82,13 +83,13 @@ export default function Medicines() {
         kind="secondary"
         onPress={() => router.push({ pathname: '/activity', params: { patient: patientId } })}
       />
-      <Card style={{ marginTop: 16 }}>
-        <T style={{ fontWeight: '700' }}>Interaction checks are not turned on</T>
-        <T variant="small">
-          MedNest will check for drug interactions only once it uses a licensed, clinically validated drug database. Until
-          then, ask a pharmacist before adding a new medicine, including over-the-counter drugs and supplements.
-        </T>
-      </Card>
+      {patient ? (
+        <InteractionCheck
+          patientId={patient.id}
+          patientTz={patient.timezone}
+          changeKey={active.map((m) => `${m.id}:${m.name}:${m.strength ?? ''}`).join('|')}
+        />
+      ) : null}
     </Screen>
   );
 }

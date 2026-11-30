@@ -55,6 +55,9 @@ try {
     { patient_id: tom.id, name: 'Placebrin (fictional)', strength: '5 mg', dose_times: [hhmm(local.minutes)] },
   ]);
   check('Patient saves two medicines', !me, me?.message ?? `both at ${clock(local.minutes)} Tom's time`);
+  const { data: ic } = await tom.db.from('interaction_checks').select('status, medicines').eq('patient_id', tom.id).maybeSingle();
+  check('An interaction check is requested automatically for the new list', ic?.medicines?.length === 2,
+    ic ? `${ic.status} (${ic.medicines.length} medicines; no licensed source connected yet)` : 'no request recorded');
 
   const { data: code, error: ie } = await tom.db.rpc('create_invite');
   check('Patient creates an invite', !ie && /^[A-Z2-9]{8}$/.test(code), ie?.message ?? code);

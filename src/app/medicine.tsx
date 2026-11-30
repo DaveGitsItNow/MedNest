@@ -229,7 +229,7 @@ export default function MedicineForm() {
         </>
       ) : null}
       <T variant="small" style={{ marginTop: 12 }}>
-        MedNest records what you enter and does not check doses or interactions. Confirm changes with your doctor or pharmacist.
+        MedNest records what you enter and does not check doses. An interaction check of the whole list is requested automatically when you save; it runs once a licensed drug database is connected. Confirm changes with your doctor or pharmacist.
       </T>
     </Screen>
   );
