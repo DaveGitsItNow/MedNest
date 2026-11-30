@@ -14,7 +14,25 @@ const COLOR: Record<AppNotification['kind'], string> = {
   late_confirm: C.done,
   nudge: C.loveLine,
   circle: C.primary,
+  test: C.primary,
 };
+
+/** Plain words for where a notification got to on the person's devices. */
+function deliveryText(n: AppNotification) {
+  if (!n.push_sent_at) return (n.push_attempts ?? 0) > 0 ? ' · retrying delivery to your devices' : ' · sending to your devices';
+  switch (n.push_error) {
+    case null:
+      return ' · sent to your devices';
+    case 'no devices':
+      return ' · in app only (notifications aren’t turned on for any device)';
+    case 'expired':
+      return ' · in app only (too late to send to devices)';
+    case 'access revoked':
+      return '';
+    default:
+      return ' · couldn’t reach your devices';
+  }
+}
 
 export default function Inbox() {
   const { profile } = useSession();
@@ -51,7 +69,7 @@ export default function Inbox() {
               <T variant="small">{n.body}</T>
               <T variant="small" style={{ marginTop: 4 }}>
                 {new Date(n.created_at).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: tz })}
-                {n.push_sent_at && !n.push_error ? ' · sent to your devices' : n.push_error === 'no devices' ? ' · in app only (notifications not turned on)' : n.push_error ? ' · device delivery failed' : ''}
+                {deliveryText(n)}
               </T>
             </Card>
           </Pressable>

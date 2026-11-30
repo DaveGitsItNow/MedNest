@@ -127,7 +127,9 @@ export function useNotifications() {
 export type DeviceNotifyState = {
   supported: boolean;
   permission: 'granted' | 'denied' | 'default' | 'unsupported';
-  pushReady: boolean; // a push subscription is saved for this device
+  pushReady: boolean; // permission granted, the browser has a subscription, and the server has it saved
+  needsRepair: boolean; // the browser is subscribed but the server no longer has it (or permission was withdrawn)
+  subscriptionId: string | null; // the server's id for this device, when saved
   pushAvailable: boolean; // this build has a push key and the browser supports push
   iosNeedsInstall: boolean; // iPhone Safari only supports web push from the Home Screen
 };
@@ -150,27 +152,45 @@ function b64ToBytes(b64: string) {
 }
 
 export async function getDeviceNotifyState(): Promise<DeviceNotifyState> {
-  const none: DeviceNotifyState = { supported: false, permission: 'unsupported', pushReady: false, pushAvailable: false, iosNeedsInstall: false };
+  const none: DeviceNotifyState = {
+    supported: false,
+    permission: 'unsupported',
+    pushReady: false,
+    needsRepair: false,
+    subscriptionId: null,
+    pushAvailable: false,
+    iosNeedsInstall: false,
+  };
   if (Platform.OS !== 'web' || typeof window === 'undefined') return none;
   const ua = navigator.userAgent || '';
   const isIOS = /iPhone|iPad|iPod/.test(ua);
   const standalone = (window.matchMedia?.('(display-mode: standalone)').matches ?? false) || (navigator as unknown as { standalone?: boolean }).standalone === true;
   const hasNotification = 'Notification' in window;
   const hasPush = 'serviceWorker' in navigator && 'PushManager' in window;
-  let pushReady = false;
+  const permission = hasNotification ? Notification.permission : 'unsupported';
+  let subscribed = false;
+  let subscriptionId: string | null = null;
   if (hasPush) {
     try {
       const reg = await navigator.serviceWorker.getRegistration(`${BASE_URL}/`);
       const sub = await reg?.pushManager.getSubscription();
-      pushReady = !!sub;
+      subscribed = !!sub;
+      if (sub) {
+        // Check the server still has this device; it removes devices the push service rejects.
+        const { data } = await supabase.from('push_subscriptions').select('id').eq('endpoint', sub.endpoint).maybeSingle();
+        subscriptionId = (data as { id?: string } | null)?.id ?? null;
+      }
     } catch {
-      pushReady = false;
+      subscribed = false;
     }
   }
+  const pushReady = subscribed && !!subscriptionId && permission === 'granted';
   return {
     supported: hasNotification,
-    permission: hasNotification ? Notification.permission : 'unsupported',
+    permission,
     pushReady,
+    needsRepair: subscribed && !pushReady && permission !== 'denied',
+    subscriptionId,
     pushAvailable: hasPush && !!(await getVapidKey().catch(() => null)),
     iosNeedsInstall: isIOS && !standalone,
   };
@@ -217,4 +237,28 @@ export async function disableDevicePush(): Promise<void> {
     await supabase.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
     await sub.unsubscribe();
   }
+}
+
+export interface DeviceDelivery {
+  status: 'delivered' | 'retry' | 'failed';
+  updated_at: string;
+  last_error: string | null;
+}
+
+/** The most recent push outcome for this device, if any. */
+export async function lastDeviceDelivery(subscriptionId: string): Promise<DeviceDelivery | null> {
+  const { data } = await supabase
+    .from('push_deliveries')
+    .select('status, updated_at, last_error')
+    .eq('subscription_id', subscriptionId)
+    .order('updated_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return (data as DeviceDelivery | null) ?? null;
+}
+
+/** Queues a test notification to all of this person's devices (sent within about a minute). */
+export async function sendTestNotification(): Promise<void> {
+  const { error } = await supabase.rpc('send_test_notification');
+  if (error) throw error;
 }

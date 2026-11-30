@@ -3,7 +3,15 @@ import React, { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 
 import { Button, Card, Chip, ConfirmButton, Field, Header, Loading, Notice, Screen, T, Toggle } from '@/components/ui';
-import { disableDevicePush, enableDeviceNotifications, getDeviceNotifyState, type DeviceNotifyState } from '@/lib/notifications';
+import {
+  disableDevicePush,
+  enableDeviceNotifications,
+  getDeviceNotifyState,
+  lastDeviceDelivery,
+  sendTestNotification,
+  type DeviceDelivery,
+  type DeviceNotifyState,
+} from '@/lib/notifications';
 import { useSession } from '@/lib/session';
 import { errorText, supabase } from '@/lib/supabase';
 
@@ -19,9 +27,21 @@ function DeviceNotifications({ userId }: { userId: string }) {
   const [state, setState] = useState<DeviceNotifyState | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    getDeviceNotifyState().then(setState);
+  const [last, setLast] = useState<DeviceDelivery | null>(null);
+  const [testMsg, setTestMsg] = useState<string | null>(null);
+  const refresh = React.useCallback(async () => {
+    const st = await getDeviceNotifyState();
+    setState(st);
+    setLast(st.subscriptionId ? await lastDeviceDelivery(st.subscriptionId) : null);
   }, []);
+  useEffect(() => {
+    refresh();
+    // Re-check when the person comes back (they may have changed permission in system settings).
+    if (typeof document === 'undefined') return;
+    const back = () => document.visibilityState === 'visible' && refresh();
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, [refresh]);
   if (Platform.OS !== 'web') {
     return <Notice>Phone notifications arrive with the iPhone app (TestFlight). This build shows alerts inside the app.</Notice>;
   }
@@ -32,6 +52,7 @@ function DeviceNotifications({ userId }: { userId: string }) {
     status = 'On iPhone, add MedNest to your Home Screen first (Share → Add to Home Screen), then open it from there and turn notifications on.';
   else if (state.permission === 'denied') status = 'Notifications are blocked for this site. Allow them in your browser’s site settings, then come back.';
   else if (state.pushReady) status = 'On. This device gets alerts even when MedNest is closed.';
+  else if (state.needsRepair) status = 'Needs attention: this device stopped receiving alerts. Tap below to set it up again.';
   else if (state.permission === 'granted' && !state.pushAvailable)
     status = 'On while MedNest is open in a tab. Closed-app alerts aren’t available on this build or browser yet.';
   else if (state.permission === 'granted') status = 'Allowed. Tap below to finish setting up closed-app alerts.';
@@ -40,19 +61,54 @@ function DeviceNotifications({ userId }: { userId: string }) {
     <Card>
       <T style={{ fontWeight: '700' }}>Notifications on this device</T>
       <T variant="small">{status}</T>
+      {state.pushReady && last ? (
+        <T variant="small">
+          Last alert to this device:{' '}
+          {last.status === 'delivered' ? 'delivered' : last.status === 'retry' ? 'retrying' : 'failed'} ·{' '}
+          {new Date(last.updated_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+        </T>
+      ) : null}
+      {state.pushReady ? (
+        <T variant="small">
+          “Delivered” means Apple, Google or Mozilla accepted it. Focus, Do Not Disturb or Sleep modes can still keep it off the lock screen.
+        </T>
+      ) : null}
       {error ? <Notice kind="error">{error}</Notice> : null}
+      {testMsg ? <Notice kind="ok">{testMsg}</Notice> : null}
       {state.supported && !state.iosNeedsInstall && state.permission !== 'denied' && !state.pushReady ? (
         <Button
-          title="Turn on notifications"
+          title={state.needsRepair ? 'Set up notifications again' : 'Turn on notifications'}
           busy={busy}
           onPress={async () => {
             setBusy(true);
             setError(null);
             try {
-              setState(await enableDeviceNotifications(userId));
+              await enableDeviceNotifications(userId);
+              await refresh();
             } catch (err) {
               setError(errorText(err));
-              setState(await getDeviceNotifyState());
+              await refresh();
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+      ) : null}
+      {state.pushReady ? (
+        <Button
+          title="Send a test notification"
+          kind="secondary"
+          busy={busy}
+          onPress={async () => {
+            setBusy(true);
+            setError(null);
+            setTestMsg(null);
+            try {
+              await sendTestNotification();
+              setTestMsg('Test queued. It should arrive within about a minute. Lock the phone or switch apps to see it.');
+              setTimeout(refresh, 75000);
+            } catch (err) {
+              setError(errorText(err));
             } finally {
               setBusy(false);
             }
@@ -65,7 +121,7 @@ function DeviceNotifications({ userId }: { userId: string }) {
           kind="quiet"
           onPress={async () => {
             await disableDevicePush();
-            setState(await getDeviceNotifyState());
+            await refresh();
           }}
         />
       ) : null}
