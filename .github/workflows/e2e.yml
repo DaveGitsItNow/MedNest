@@ -1,0 +1,50 @@
+name: End-to-end tests (live app)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['e2e/**', '.github/workflows/e2e.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: e2e
+  cancel-in-progress: false
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install test tools
+        working-directory: e2e
+        run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Two-browser test of the published app
+        working-directory: e2e
+        run: node ui.mjs
+      - name: Server, consent and scheduler test (about 20 minutes)
+        working-directory: e2e
+        run: node api.mjs
+      - name: Publish results to the e2e-results branch
+        if: always()
+        run: |
+          mkdir -p /tmp/results && cp -r e2e-output/. /tmp/results/ 2>/dev/null || true
+          { echo "# End-to-end results"; echo; echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"; echo "Commit: ${{ github.sha }}"; echo "Finished: $(date -u)"; echo; cat /tmp/results/*.md 2>/dev/null; } > /tmp/results/README.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan e2e-results
+          git rm -rf -q . || true
+          git clean -fdxq
+          cp -r /tmp/results/. .
+          git add -A
+          git commit -qm "E2E results for ${{ github.sha }}"
+          git push -f origin e2e-results
+      - name: Fail if any check failed
+        run: |
+          if grep -q '"ok": false' /tmp/results/*.json; then echo "::error::Some checks failed"; exit 1; fi
