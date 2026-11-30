@@ -38,6 +38,7 @@ jobs:
     env:
       EXPO_PUBLIC_BASE_URL: /${{ github.event.repository.name }}
       EXPO_PUBLIC_WEB_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+      EXPO_PUBLIC_COMMIT: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -58,11 +59,27 @@ jobs:
           path: dist
 
   deploy:
-    needs: build
+    # Publish only when the database tests and the build both passed,
+    # and the live database already has the schema this build expects.
+    needs: [build, database-tests]
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v5
+      - name: Wait for the live database to have this build's schema
+        run: |
+          set -a; . config/public.env; set +a
+          for table in $(cat config/required-tables.txt); do
+            for i in $(seq 1 40); do
+              code=$(curl -s -o /dev/null -w '%{http_code}' "$EXPO_PUBLIC_SUPABASE_URL/rest/v1/$table?limit=0" \
+                -H "apikey: $EXPO_PUBLIC_SUPABASE_ANON_KEY")
+              # 200, or 401/403 for tables the public key may not read: the table exists. 404: not created yet.
+              case "$code" in 200|401|403) echo "$table ready ($code)"; break;; esac
+              [ "$i" = "40" ] && { echo "::error::$table is not in the live database (HTTP $code). Run the Database setup workflow."; exit 1; }
+              sleep 15
+            done
+          done
       - id: deployment
         uses: actions/deploy-pages@v4

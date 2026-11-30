@@ -1,10 +1,12 @@
 name: End-to-end tests (live app)
 
+# Runs after each successful publish, against the commit that was published,
+# and confirms the live site is serving that commit before testing it.
 on:
+  workflow_run:
+    workflows: ['Build and publish web app']
+    types: [completed]
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['e2e/**', '.github/workflows/e2e.yml', 'src/**']
 
 permissions:
   contents: read
@@ -15,22 +17,33 @@ concurrency:
 
 jobs:
   e2e:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
+    env:
+      EXPECTED_COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.EXPECTED_COMMIT }}
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      - name: Confirm the live site is serving the commit under test
+        run: |
+          for i in $(seq 1 40); do
+            live=$(curl -s "https://davegitsitnow.github.io/MedNest/version.json?t=$(date +%s%N)" | sed -n 's/.*"commit":"\([0-9a-f]*\)".*/\1/p')
+            echo "live: ${live:-none}  expected: $EXPECTED_COMMIT"
+            [ "$live" = "$EXPECTED_COMMIT" ] && exit 0
+            sleep 15
+          done
+          echo "::error::The live site never served commit $EXPECTED_COMMIT"; exit 1
       - name: Install test tools
         working-directory: e2e
         run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
       - name: Two-browser test of the published app
         working-directory: e2e
         run: node ui.mjs
-      - name: Wait for the new web build to go live
-        if: github.event_name == 'push'
-        run: sleep 150
       - name: Server, consent and scheduler test (about 20 minutes, run by hand)
         if: github.event_name == 'workflow_dispatch'
         working-directory: e2e

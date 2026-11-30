@@ -48,6 +48,10 @@ try {
   await step('Welcome page loads', async () => {
     await A.goto(SITE + '/');
     await A.getByText('Simple medication routines').waitFor();
+    const built = await A.locator('meta[name="mednest-commit"]').getAttribute('content');
+    const want = process.env.EXPECTED_COMMIT;
+    if (want && built !== want) throw new Error(`the page is build ${built}, expected ${want}`);
+    result('Tested build is the expected commit', true, built ?? 'unknown');
     await snap(A, 'welcome');
   });
 
@@ -88,10 +92,25 @@ try {
     return `code ${code}`;
   });
 
-  await step('Caregiver opens the invite link, signs up and requests to join', async () => {
-    await B.goto(`${SITE}/join?code=${code}`);
+  await step('Invite code can be corrected, typed and edited (regression)', async () => {
+    // A link with a wrong code: the person must be able to fix it by hand.
+    await B.goto(`${SITE}/join?code=WRONG234`);
     await B.getByText('You’re invited').waitFor();
-    await B.getByRole('button', { name: 'Create an account' }).click();
+    const field = B.getByLabel('Invite code');
+    if ((await field.inputValue()) !== 'WRONG234') throw new Error('link did not pre-fill the code');
+    await field.fill('');
+    await field.pressSequentially(code.toLowerCase(), { delay: 40 }); // typed one key at a time, lower case
+    let v = await field.inputValue();
+    if (v !== code.toLowerCase()) throw new Error(`typed "${code.toLowerCase()}" but the field shows "${v}"`);
+    await field.press('Backspace');
+    await field.press('Backspace');
+    await field.pressSequentially(code.slice(6), { delay: 40 });
+    v = await field.inputValue();
+    if (v.toUpperCase() !== code) throw new Error(`after editing, the field shows "${v}"`);
+    return 'pre-filled, cleared, typed key by key, deleted and retyped';
+  });
+
+  await step('Caregiver signs up from the invite and requests to join', async () => {
     await B.waitForURL(/sign-up/);
     await B.getByRole('radio', { name: /help a family member/ }).click();
     await B.getByLabel('First name').fill(dave.name);
@@ -100,6 +119,8 @@ try {
     await B.getByRole('switch', { name: /made-up medicine/ }).click();
     await B.getByRole('button', { name: 'Create account' }).click();
     await B.waitForURL(/join/);
+    const kept = await B.getByLabel('Invite code').inputValue();
+    if (kept.toUpperCase() !== code) throw new Error(`after sign-up the code was "${kept}"`);
     await B.getByRole('button', { name: 'Send request' }).click();
     await B.getByText('Request sent').waitFor();
     await snap(B, 'caregiver-request-sent');
@@ -122,6 +143,8 @@ try {
     await B.getByText(/dose times confirmed today|Nothing scheduled/).first().waitFor({ timeout: 15000 });
     await B.getByRole('button', { name: 'Open Tom' }).click();
     await B.getByText(`· ${clock(doseMin)}`).first().waitFor();
+    await B.getByText(/Los Angeles time/).first().waitFor(); // times are Tom's, and labeled
+    await B.getByText(/1 unit per dose/).first().waitFor();
     await snap(B, 'caregiver-person-before');
   });
 
@@ -150,6 +173,32 @@ try {
     await B.getByText(/Confirmed at .* by Tom/).waitFor({ state: 'detached', timeout: 15000 });
     await A.getByRole('button', { name: /I took my .* medicines/ }).click();
     await B.getByText(/Confirmed at .* by Tom/).waitFor({ timeout: 15000 });
+  });
+
+  await step('Patient moves a medicine to a new time; the confirmed dose stays (regression)', async () => {
+    await A.getByRole('tab', { name: 'Medicines' }).click();
+    await A.getByRole('button', { name: 'Edit Testamol (fictional)' }).click();
+    await A.getByRole('checkbox', { name: `${clock(doseMin)} ✕` }).click(); // remove the old time
+    const later = Math.min(doseMin + 60, 23 * 60 + 58);
+    await A.getByLabel('Another time').fill(clock(later));
+    await A.getByRole('button', { name: 'Add time' }).click();
+    await A.getByRole('button', { name: 'Save changes' }).click();
+    await A.getByRole('tab', { name: 'Today' }).click();
+    await A.getByText(`· ${clock(later)}`).first().waitFor();
+    await A.getByText(/Confirmed at/).waitFor(); // the earlier confirmation is still shown
+    await B.getByText(`· ${clock(later)}`).first().waitFor({ timeout: 15000 }); // and Dave sees the change live
+    await B.getByText(/Confirmed at .* by Tom/).waitFor();
+    await snap(A, 'patient-after-edit');
+    return `new ${clock(later)} time appears for both; the confirmed earlier dose is unchanged`;
+  });
+
+  await step('Caregiver can view medicines but not change them', async () => {
+    await B.getByRole('button', { name: 'See medicines' }).click();
+    await B.getByText('Only Tom can add or change medicines.').waitFor();
+    if (await B.getByRole('button', { name: 'Add a medicine' }).count()) throw new Error('caregiver was offered "Add a medicine"');
+    if (await B.getByRole('button', { name: /^Edit / }).count()) throw new Error('caregiver was offered an edit button');
+    await B.goBack();
+    await B.getByRole('button', { name: /Send Tom a reminder/ }).waitFor();
   });
 
   await step('Caregiver sends a reminder; patient receives it', async () => {

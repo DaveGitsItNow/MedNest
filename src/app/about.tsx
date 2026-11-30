@@ -42,6 +42,9 @@ export default function About() {
           Please use made-up names and medicines during the beta.
         </T>
       </Card>
+      <T variant="small" style={{ textAlign: 'center' }}>
+        Build {(process.env.EXPO_PUBLIC_COMMIT ?? 'local').slice(0, 7)}
+      </T>
     </Screen>
   );
 }

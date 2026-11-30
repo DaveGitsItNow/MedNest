@@ -5,6 +5,8 @@ import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 const base = process.env.EXPO_PUBLIC_BASE_URL || '';
 const dist = 'dist';
 const indexPath = `${dist}/index.html`;
+// Which commit this build came from, so tests can confirm they are testing the deployed code.
+const commit = process.env.EXPO_PUBLIC_COMMIT || process.env.GITHUB_SHA || 'local';
 if (!existsSync(indexPath)) throw new Error('dist/index.html not found; run expo export first');
 
 const manifest = {
@@ -30,6 +32,7 @@ const tags = [
   '<meta name="apple-mobile-web-app-title" content="MedNest">',
   '<meta name="theme-color" content="#163FA0">',
   '<meta name="robots" content="noindex">',
+  `<meta name="mednest-commit" content="${commit}">`,
 ].join('\n    ');
 
 let html = readFileSync(indexPath, 'utf8');
@@ -38,4 +41,5 @@ html = html.replace(/<title>[^<]*<\/title>/, '<title>MedNest</title>');
 writeFileSync(indexPath, html);
 copyFileSync(indexPath, `${dist}/404.html`);
 writeFileSync(`${dist}/.nojekyll`, '');
+writeFileSync(`${dist}/version.json`, JSON.stringify({ commit, builtAt: new Date().toISOString() }));
 console.log('Web build finished for base', base || '/');
