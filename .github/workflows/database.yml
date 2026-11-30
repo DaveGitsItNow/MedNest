@@ -4,10 +4,30 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['supabase/**', 'scripts/supabase-apply.mjs', 'scripts/push-setup.mjs', '.github/workflows/database.yml']
+    paths: ['supabase/**', 'tests/db/**', 'scripts/supabase-apply.mjs', 'scripts/push-setup.mjs', '.github/workflows/database.yml']
 
 jobs:
+  # The same permission, history and revocation tests the web build runs.
+  # Nothing is applied to the live database unless they pass.
+  tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v5
+      - run: tests/db/run.sh
+
   database:
+    needs: tests
     runs-on: ubuntu-latest
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN || secrets.SUPABASE_ACCESS_TOKEN_113026_1203A }}

@@ -33,6 +33,11 @@ select t_eq((select count(*) from medications where name = 'Lisinopril' and card
 select t_fails($$insert into medications (patient_id, name, dose_times) values ('55555555-5555-5555-5555-555555555555', 'X', array['09:00']::time[])$$);
 select t_fails($$insert into medications (patient_id, name, dose_times) values ('11111111-1111-1111-1111-111111111111', 'X', array[]::time[])$$);
 select t_fails($$update profiles set id = '55555555-5555-5555-5555-555555555555' where id = auth.uid()$$);
+select t_eq((select count(*) from medication_versions where change = 'created'), 1, 'a schedule version is recorded when a medicine is added');
+reset role;
+update medication_versions set effective_from = now() - interval '2 days';
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 
 -- Eve, a stranger, sees nothing of Tom's -------------------------------------
 set request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
@@ -75,9 +80,16 @@ select set_my_alerts(:tom, true);
 set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 select set_caregiver_permissions(:dave, true, true);
 set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+select t_fails($$insert into medications (patient_id, name, dose_times) values ('11111111-1111-1111-1111-111111111111', 'Vitamin D3', array['08:00']::time[])$$);
+select t_eq(t_rows($$update medications set name = 'Changed'$$), 0, 'even a caregiver allowed to confirm doses cannot edit medicines');
+select t_eq((select count(*) from circle_people('11111111-1111-1111-1111-111111111111')), 2, 'caregiver sees the names of everyone in the circle');
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 insert into medications (patient_id, name, dose_times) values (:tom, 'Vitamin D3', array['08:00']::time[]);
-select t_eq((select count(*) from medications where created_by = :dave), 1, 'managing caregiver can add a medicine');
 select t_fails($$update medications set patient_id = '55555555-5555-5555-5555-555555555555'$$);
+reset role;
+update medication_versions set effective_from = now() - interval '2 days';
+set role authenticated;
+set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
 set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 select set_caregiver_permissions(:dave, true, false);
 
@@ -86,7 +98,7 @@ set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 select (now() at time zone 'America/New_York')::date as today \gset
 insert into dose_events (patient_id, medication_id, scheduled_date, scheduled_time)
   select :tom, id, :'today', '08:00' from medications where name = 'Lisinopril';
-select t_eq((select count(*) from dose_events where recorded_by = :tom), 1, 'patient confirms a dose');
+select t_eq((select count(*) from dose_events where recorded_by = :tom and recorded_by_name = 'Tom'), 1, 'patient confirms a dose, with his name kept on the record');
 select t_fails(format($$insert into dose_events (patient_id, medication_id, scheduled_date, scheduled_time) select %L, id, %L, '08:00' from medications where name = 'Lisinopril'$$, :tom, :'today'));
 select t_fails(format($$insert into dose_events (patient_id, medication_id, scheduled_date, scheduled_time) select %L, id, %L, '09:30' from medications where name = 'Lisinopril'$$, :tom, :'today'));
 select t_fails(format($$insert into dose_events (patient_id, medication_id, scheduled_date, scheduled_time) select %L, id, %L::date + 2, '08:00' from medications where name = 'Lisinopril'$$, :tom, :'today'));
@@ -107,9 +119,7 @@ reset role;
 
 -- Scheduler: reminders, missed-dose alerts, de-duplication, late confirmation
 -- Pretend both medicines were added two days ago, then replay yesterday at 8:05 and 9:05 Tom's time.
-alter table medications disable trigger medications_guard;
-update medications set created_at = now() - interval '2 days';
-alter table medications enable trigger medications_guard;
+update medication_versions set effective_from = now() - interval '2 days';
 select ((now() at time zone 'America/New_York')::date - 1) as yday \gset
 select (((:'yday')::date + time '08:05') at time zone 'America/New_York') as t805 \gset
 select (((:'yday')::date + time '09:05') at time zone 'America/New_York') as t905 \gset
@@ -139,11 +149,81 @@ select t_eq(process_schedule(:'t905'::timestamptz), 0, 'no alert when the only c
 update care_links set receives_alerts = true where caregiver_id = :dave;
 
 -- a medicine added after the dose time does not count as missed
-alter table medications disable trigger medications_guard;
-update medications set created_at = now();
-alter table medications enable trigger medications_guard;
+update medication_versions set effective_from = now();
 delete from notifications;
 select t_eq(process_schedule(:'t905'::timestamptz), 0, 'medicines added after the dose time are not missed');
+update medication_versions set effective_from = now() - interval '2 days';
+
+-- History is kept when a medicine is edited or removed (P0-2) -----------------
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+update medications set dose_times = array['20:00']::time[], strength = '20 mg' where name = 'Lisinopril';
+update medications set active = false where name = 'Vitamin D3';
+reset role;
+select t_eq((select count(*) from medication_versions where change in ('edited', 'removed')), 2, 'edits and removals are recorded as new versions');
+select t_eq((select count(*) from medication_slots(:tom, :'yday', :'yday') s join medications m on m.id = s.medication_id
+              where s.dose_time = '08:00'), 2, 'yesterday still shows both 8:00 doses as they were');
+select t_eq((select count(*) from medication_slots(:tom, (:'yday')::date + 1, (:'yday')::date + 1) s
+              where s.scheduled_at > now()), (select count(*) from medication_slots(:tom, (:'yday')::date + 1, (:'yday')::date + 1) s
+              where s.scheduled_at > now() and s.dose_time = '20:00'), 'from now on only the new 8:00 PM time is scheduled');
+select t_eq(process_schedule(:'t905'::timestamptz), 1, 'yesterday''s missed 8:00 alert still fires from the old schedule');
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+insert into dose_events (patient_id, medication_id, scheduled_date, scheduled_time)
+  select :tom, id, :'yday', '08:00' from medications where name = 'Vitamin D3';
+select t_eq((select count(*) from dose_events where scheduled_date = :'yday'), 1, 'a removed medicine''s past dose can still be confirmed');
+
+-- Revocation stops follow-ups and clears copies (P0-3) -------------------------
+reset role;
+select t_eq((select count(*) from notifications where recipient_id = :dave and kind = 'missed_dose'), 1, 'Dave has the missed-dose alert');
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+delete from care_links where caregiver_id = :dave;
+insert into dose_events (patient_id, medication_id, scheduled_date, scheduled_time)
+  select :tom, id, :'yday', '08:00' from medications where name = 'Lisinopril';
+reset role;
+select t_eq((select count(*) from notifications where recipient_id = :dave), 0, 'after removal Dave has no alerts about Tom and gets no late confirmation');
+insert into notifications (recipient_id, patient_id, kind, title, body) values (:dave, :tom, 'missed_dose', 'queued before removal', 'x');
+select t_eq((select count(*) from push_batch(100) b where b.recipient_id = :dave), 0, 'push sender skips anyone who lost access');
+select t_eq((select count(*) from notifications where recipient_id = :dave and push_error = 'access revoked'), 1, 'and records why');
+delete from notifications where recipient_id = :dave;
+set role authenticated;
+set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+select t_eq((select count(*) from medications), 0, 'and Dave can no longer see the medicines');
+select t_eq((select count(*) from medication_versions), 0, 'or their history');
+-- reconnect Dave for the rest of the tests
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+select create_invite() as code4 \gset
+set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+select accept_invite(:'code4') is not null as ok4 \gset
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+select approve_caregiver(:dave, true, true);
+
+-- A caregiver allowed to confirm doses can, with attribution
+-- (pin the edit to just after midnight today so the test does not depend on the hour it runs)
+reset role;
+select (now() at time zone 'America/New_York')::date as today2 \gset
+update medication_versions set effective_from = ((:'today2')::date + time '00:01') at time zone 'America/New_York' where change = 'edited';
+set role authenticated;
+set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+select t_fails(format($$insert into dose_events (patient_id, medication_id, scheduled_date, scheduled_time) select %L, id, %L, '20:00' from medications where name = 'Lisinopril'$$, :tom, :'yday'));
+select t_eq(t_rows(format($$insert into dose_events (patient_id, medication_id, scheduled_date, scheduled_time) select %L, id, %L, '20:00' from medications where name = 'Lisinopril'$$, :tom, :'today2')), 1,
+  'a caregiver allowed to confirm can confirm today''s 8:00 PM dose');
+select t_eq((select count(*) from dose_events where recorded_by_name = 'Dave'), 1, 'and the record says Dave reported it');
+reset role;
+
+-- Refills restart the estimate even with the same count (P1-7) ----------------
+update medications set quantity_set_at = now() - interval '10 days' where name = 'Lisinopril';
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+select record_refill(id, 30) from medications where name = 'Lisinopril';
+select t_eq((select count(*) from medications where name = 'Lisinopril' and quantity_set_at > now() - interval '1 minute'), 1, 'refilling 30 to 30 restarts the estimate');
+set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+select t_fails($$select record_refill(id, 10) from medications where name = 'Lisinopril'$$);
+select t_fails('select send_test_notification()');
+reset role;
+delete from notifications;
+delete from dose_events;
 
 -- Nudges -------------------------------------------------------------------
 set role authenticated;

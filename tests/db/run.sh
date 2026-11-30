@@ -9,5 +9,7 @@ sed '/^create role/d' tests/db/supabase_stub.sql | $P -d mednest_test
 $P -d mednest_test -f supabase/migrations/20261129000001_core.sql
 $P -d mednest_test -f supabase/migrations/20261129000001_core.sql   # must be re-runnable
 $P -d mednest_test -f supabase/migrations/20261130000003_app_config.sql
+$P -d mednest_test -f supabase/migrations/20261130000004_pilot_hardening.sql
+$P -d mednest_test -f supabase/migrations/20261130000004_pilot_hardening.sql   # re-runnable
 $P -d mednest_test -f tests/db/rls_test.sql
 echo "ALL DATABASE TESTS PASSED"
