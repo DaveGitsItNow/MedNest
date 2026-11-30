@@ -2,6 +2,9 @@
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
+// Where tapping a notification opens the app.
+const ROUTE = { dose_due: 'today', nudge: 'today', med_change: 'medicines', test: 'settings' };
+
 self.addEventListener('push', (event) => {
   let data = {};
   try {
@@ -16,7 +19,7 @@ self.addEventListener('push', (event) => {
       icon: new URL('icon-192.png', scope).href,
       badge: new URL('icon-192.png', scope).href,
       tag: data.id || undefined,
-      data: { url: new URL(data.kind === 'missed_dose' || data.kind === 'late_confirm' ? 'inbox' : 'today', scope).href },
+      data: { url: new URL(ROUTE[data.kind] || 'inbox', scope).href },
     }),
   );
 });
