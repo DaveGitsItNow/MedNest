@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['e2e/**', '.github/workflows/e2e.yml']
+    paths: ['e2e/**', '.github/workflows/e2e.yml', 'src/**']
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: e2e
@@ -28,23 +28,21 @@ jobs:
       - name: Two-browser test of the published app
         working-directory: e2e
         run: node ui.mjs
-      - name: Server, consent and scheduler test (about 20 minutes)
+      - name: Wait for the new web build to go live
+        if: github.event_name == 'push'
+        run: sleep 150
+      - name: Server, consent and scheduler test (about 20 minutes, run by hand)
+        if: github.event_name == 'workflow_dispatch'
         working-directory: e2e
         run: node api.mjs
-      - name: Publish results to the e2e-results branch
+      - name: Save results and screenshots
         if: always()
-        run: |
-          mkdir -p /tmp/results && cp -r e2e-output/. /tmp/results/ 2>/dev/null || true
-          { echo "# End-to-end results"; echo; echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"; echo "Commit: ${{ github.sha }}"; echo "Finished: $(date -u)"; echo; cat /tmp/results/*.md 2>/dev/null; } > /tmp/results/README.md
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan e2e-results
-          git rm -rf -q . || true
-          git clean -fdxq
-          cp -r /tmp/results/. .
-          git add -A
-          git commit -qm "E2E results for ${{ github.sha }}"
-          git push -f origin e2e-results
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results
+          path: e2e-output/
+          retention-days: 30
       - name: Fail if any check failed
         run: |
-          if grep -q '"ok": false' /tmp/results/*.json; then echo "::error::Some checks failed"; exit 1; fi
+          ls e2e-output/*.json >/dev/null 2>&1 || { echo "::error::No results were written"; exit 1; }
+          if grep -q '"ok": false' e2e-output/*.json; then echo "::error::Some checks failed"; exit 1; fi
