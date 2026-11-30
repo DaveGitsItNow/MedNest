@@ -20,7 +20,7 @@ function PendingRequest({ link, onDone }: { link: LinkWithPeople; onDone: () => 
       <T style={{ fontWeight: '700' }}>{name} asked to join your family circle</T>
       <T variant="small">Only approve people you know. You can change this or remove them at any time.</T>
       <Toggle label={`Alert ${name} about missed doses`} value={alerts} onChange={setAlerts} />
-      <Toggle label={`Let ${name} add and edit medicines`} sub="Also lets them confirm doses for you." value={manage} onChange={setManage} />
+      <Toggle label={`Let ${name} confirm doses for you`} sub="Their name is shown on anything they confirm. Only you can add or change medicines." value={manage} onChange={setManage} />
       {error ? <Notice kind="error">{error}</Notice> : null}
       <Button
         title={`Approve ${name}`}
@@ -68,8 +68,8 @@ function Member({ link, onDone }: { link: LinkWithPeople; onDone: () => void }) 
       <T variant="small">Can see your medicines and confirmations.</T>
       <Toggle label="Missed-dose alerts" value={link.receives_alerts} onChange={(v) => setPerms(v, link.can_manage_meds)} />
       <Toggle
-        label="Can add and edit medicines"
-        sub="Also lets them confirm doses for you."
+        label="Can confirm doses for you"
+        sub="Their name is shown on anything they confirm. Only you can add or change medicines."
         value={link.can_manage_meds}
         onChange={(v) => setPerms(link.receives_alerts, v)}
       />

@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { BackLink, Button, Card, Chip, ConfirmButton, Field, Loading, Notice, Screen, T } from '@/components/ui';
 import { useSession } from '@/lib/session';
 import { errorText, supabase } from '@/lib/supabase';
-import { formatClock, minutesToTime, needsMeridiem, parseClock, timeToMinutes } from '@/lib/time';
+import { daysOfSupply, formatClock, minutesToTime, needsMeridiem, parseClock, timeToMinutes } from '@/lib/time';
 import type { Medication } from '@/lib/types';
 
 const QUICK = [
@@ -21,6 +21,7 @@ export default function MedicineForm() {
   const params = useLocalSearchParams<{ id?: string; patient?: string }>();
   const patientId = params.patient || profile?.id;
   const editing = !!params.id;
+  const own = patientId === profile?.id;
 
   const [loaded, setLoaded] = useState(!editing);
   const [name, setName] = useState('');
@@ -32,6 +33,9 @@ export default function MedicineForm() {
   const [perDose, setPerDose] = useState('1');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [med, setMed] = useState<Medication | null>(null);
+  const [refill, setRefill] = useState('');
+  const [refillMsg, setRefillMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
     if (!editing) return;
@@ -45,6 +49,7 @@ export default function MedicineForm() {
           setError(e ? errorText(e) : 'That medicine was not found.');
         } else {
           const m = data as Medication;
+          setMed(m);
           setName(m.name);
           setStrength(m.strength ?? '');
           setInstructions(m.instructions ?? '');
@@ -100,6 +105,18 @@ export default function MedicineForm() {
     }
   }
 
+  async function doRefill() {
+    setRefillMsg(null);
+    const n = Number(refill);
+    if (refill.trim() === '' || !Number.isFinite(n) || n < 0) return setRefillMsg({ kind: 'error', text: 'Enter how many you have now, for example 30.' });
+    const { error: e } = await supabase.rpc('record_refill', { p_medication: params.id, p_quantity: n });
+    if (e) return setRefillMsg({ kind: 'error', text: errorText(e) });
+    setQty(String(n));
+    setRefill('');
+    setMed((m) => (m ? { ...m, quantity_on_hand: n, quantity_set_at: new Date().toISOString() } : m));
+    setRefillMsg({ kind: 'ok', text: `Saved. The estimate now counts down from ${n}, starting today.` });
+  }
+
   async function remove() {
     const { error: e } = await supabase.from('medications').update({ active: false }).eq('id', params.id!);
     if (e) setError(errorText(e));
@@ -107,6 +124,17 @@ export default function MedicineForm() {
   }
 
   if (!profile || !loaded) return <Loading />;
+  if (!own) {
+    return (
+      <Screen nav={false}>
+        <BackLink />
+        <Notice>In this pilot, only the person who takes a medicine can add or change it.</Notice>
+      </Screen>
+    );
+  }
+  const left = med
+    ? daysOfSupply({ quantity: med.quantity_on_hand, unitsPerDose: med.units_per_dose, dosesPerDay: med.dose_times.length, setAtIso: med.quantity_set_at })
+    : null;
   return (
     <Screen nav={false}>
       <BackLink />
@@ -114,7 +142,15 @@ export default function MedicineForm() {
         {editing ? 'Edit medicine' : 'Add a medicine'}
       </T>
       <Field label="Medicine name" value={name} onChangeText={setName} placeholder="For example, Lisinopril" autoCapitalize="words" />
-      <Field label="Strength (optional)" value={strength} onChangeText={setStrength} placeholder="For example, 10 mg · 1 tablet" />
+      <Field label="Strength (optional)" value={strength} onChangeText={setStrength} placeholder="For example, 10 mg" />
+      <Field
+        label="How many at each dose"
+        value={perDose}
+        onChangeText={setPerDose}
+        keyboardType="numeric"
+        inputMode="decimal"
+        hint="For example, 1 tablet or 2 capsules. Shown on every dose."
+      />
       <Field
         label="Directions (optional)"
         value={instructions}
@@ -141,26 +177,45 @@ export default function MedicineForm() {
         </View>
         <Button title="Add time" kind="secondary" onPress={addCustom} />
       </View>
+      <T variant="small" style={{ marginTop: 6 }}>
+        MedNest’s pilot supports medicines taken every day at set times. Don’t add every-other-day, weekly or as-needed medicines yet.
+        {editing ? ' Changes apply from now on; earlier days keep the schedule they had.' : ''}
+      </T>
 
       <Card style={{ marginTop: 18 }}>
-        <T style={{ fontWeight: '700' }}>Refill tracking (optional)</T>
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={{ flex: 1 }}>
-            <Field label="Amount on hand" value={qty} onChangeText={setQty} keyboardType="numeric" inputMode="decimal" placeholder="30" />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Field label="Units per dose" value={perDose} onChangeText={setPerDose} keyboardType="numeric" inputMode="decimal" />
-          </View>
-        </View>
-        <T variant="small" style={{ marginTop: 6 }}>
-          Update the amount after each refill. MedNest counts down from there.
-        </T>
+        <T style={{ fontWeight: '700' }}>Supply estimate (optional)</T>
+        {editing && med?.quantity_on_hand != null ? (
+          <>
+            <T variant="small">
+              {left != null ? `Estimate: about ${left} days left. ` : ''}This is a countdown from the {med.quantity_on_hand} you entered on{' '}
+              {new Date(med.quantity_set_at ?? Date.now()).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, assuming every dose
+              is taken. Check the bottle for the real count.
+            </T>
+            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
+              <View style={{ flex: 1 }}>
+                <Field label="Count after refill" value={refill} onChangeText={setRefill} keyboardType="numeric" inputMode="decimal" placeholder="30" />
+              </View>
+              <Button title="I refilled it" kind="secondary" onPress={doRefill} />
+            </View>
+            {refillMsg ? <Notice kind={refillMsg.kind}>{refillMsg.text}</Notice> : null}
+          </>
+        ) : (
+          <>
+            <Field label="How many you have now" value={qty} onChangeText={setQty} keyboardType="numeric" inputMode="decimal" placeholder="30" />
+            <T variant="small" style={{ marginTop: 6 }}>
+              MedNest estimates when you’ll run low by counting down from this number, assuming every dose is taken.
+            </T>
+          </>
+        )}
       </Card>
 
       {error ? <Notice kind="error">{error}</Notice> : null}
       <Button title={editing ? 'Save changes' : 'Save medicine'} big busy={busy} onPress={save} />
       {editing ? (
-        <ConfirmButton title="Remove this medicine" confirmTitle={`Remove ${name || 'it'} for everyone`} onConfirm={remove} />
+        <>
+          <ConfirmButton title="Remove this medicine" confirmTitle={`Remove ${name || 'it'} from today on`} onConfirm={remove} />
+          <T variant="small">Removing stops future doses. Past days and confirmations stay in the history.</T>
+        </>
       ) : null}
       <T variant="small" style={{ marginTop: 12 }}>
         MedNest records what you enter and does not check doses or interactions. Confirm changes with your doctor or pharmacist.

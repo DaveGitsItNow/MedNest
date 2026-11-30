@@ -450,3 +450,25 @@ const s = StyleSheet.create({
   navBtnOn: { borderTopColor: C.primary },
   navText: { fontWeight: '700', color: C.muted, fontSize: 14, fontFamily: F.body },
 });
+
+/** "Updated 8:05 PM" normally; a clear warning when the data may be out of date. */
+export function SyncNote({ lastSync, offline, onRetry }: { lastSync: Date | null; offline: boolean; onRetry: () => void }) {
+  const at = lastSync ? lastSync.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : null;
+  const stale = !!lastSync && Date.now() - lastSync.getTime() > 2 * 60000;
+  if (offline || stale) {
+    return (
+      <Notice kind="warn">
+        <T style={{ fontWeight: '700' }}>Can’t reach MedNest right now</T>
+        <T variant="small">
+          {at ? `Showing information from ${at}. ` : ''}It may be out of date. Changes you make won’t save until the connection is back.
+        </T>
+        <Button title="Try again" kind="secondary" onPress={onRetry} />
+      </Notice>
+    );
+  }
+  return at ? (
+    <T variant="small" style={{ textAlign: 'right' }} accessibilityRole="text">
+      Updated {at}
+    </T>
+  ) : null;
+}

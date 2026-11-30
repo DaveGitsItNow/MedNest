@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 
 import { C } from '@/components/theme';
 import { BackLink, Badge, Button, Card, Header, Loading, Notice, Screen, T } from '@/components/ui';
-import { useMyLinks, usePatientData } from '@/lib/data';
+import { unitsText, usePatientData } from '@/lib/data';
 import { useSession } from '@/lib/session';
 import { daysOfSupply, formatClock, timeToMinutes } from '@/lib/time';
 
@@ -15,9 +15,8 @@ export default function Medicines() {
   const patientId = params.patient || profile?.id;
   const own = patientId === profile?.id;
   const { patient, meds, loading, error } = usePatientData(patientId);
-  const { asCaregiver } = useMyLinks(profile?.id);
-  const link = asCaregiver.find((l) => l.patient_id === patientId);
-  const canManage = own || (link?.status === 'active' && link.can_manage_meds);
+  // Pilot rule: only the patient adds or changes their medicines. Family members can view.
+  const canManage = own;
   const active = meds.filter((m) => m.active);
 
   if (!profile) return <Loading />;
@@ -27,7 +26,7 @@ export default function Medicines() {
       <Header title={own ? 'Medicines' : `${patient?.display_name ?? ''}’s medicines`} sub={`${active.length} active`} />
       {error ? <Notice kind="error">{error}</Notice> : null}
       {!own && !canManage ? (
-        <Notice>You can view this list. {patient?.display_name ?? 'They'} can let you edit it from their Family screen.</Notice>
+        <Notice>You can view this list. Only {patient?.display_name ?? 'they'} can add or change medicines.</Notice>
       ) : null}
       {loading ? <Loading /> : null}
       {!loading && active.length === 0 ? <Notice>No medicines yet.</Notice> : null}
@@ -43,9 +42,9 @@ export default function Medicines() {
             <View style={{ flex: 1 }}>
               <T style={{ fontWeight: '700' }}>{m.name}</T>
               <T variant="small">
-                {[m.strength, m.dose_times.map((t) => formatClock(timeToMinutes(t))).join(', ')].filter(Boolean).join(' · ')}
+                {[m.strength, unitsText(m.units_per_dose), m.dose_times.map((t) => formatClock(timeToMinutes(t))).join(', ')].filter(Boolean).join(' · ')}
               </T>
-              {left != null ? <T variant="small">About {left} days of supply left</T> : null}
+              {left != null ? <T variant="small">Estimate: about {left} days left</T> : null}
             </View>
             {left != null && left <= 7 ? <Badge kind="due" text="Low" /> : null}
             {canManage ? <T style={{ color: C.muted, fontSize: 24 }}>›</T> : null}
@@ -66,7 +65,7 @@ export default function Medicines() {
       })}
       {canManage ? (
         <Button
-          title={own ? 'Add a medicine' : `Add a medicine for ${patient?.display_name ?? 'them'}`}
+          title="Add a medicine"
           big
           onPress={() => router.push({ pathname: '/medicine', params: { patient: patientId } })}
         />

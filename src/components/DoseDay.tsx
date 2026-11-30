@@ -1,20 +1,21 @@
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { confirmSlot, undoSlot, type SlotView } from '@/lib/data';
+import { confirmSlot, undoSlot, unitsText, zoneCity, type SlotView } from '@/lib/data';
 import { errorText } from '@/lib/supabase';
 import { formatClock, slotName } from '@/lib/time';
 import { C } from './theme';
 import { Badge, Button, Notice, T } from './ui';
 
+// Status is always spelled out in words and an icon, never by color alone.
 const BADGE: Record<SlotView['status'], { kind: 'taken' | 'due' | 'missed' | 'later'; text: string }> = {
-  taken: { kind: 'taken', text: 'Done' },
-  due: { kind: 'due', text: 'Due now' },
-  missed: { kind: 'missed', text: 'Not confirmed' },
+  taken: { kind: 'taken', text: '✓ Done' },
+  due: { kind: 'due', text: '● Due now' },
+  missed: { kind: 'missed', text: '! Not confirmed' },
   later: { kind: 'later', text: 'Later' },
 };
 
-function timeOf(iso: string, tz: string) {
+export function timeIn(iso: string, tz: string) {
   try {
     return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: tz });
   } catch {
@@ -23,30 +24,34 @@ function timeOf(iso: string, tz: string) {
 }
 
 /**
- * One dose time with its medicines. `canConfirm` shows the big one-tap button
- * (patient, or a caregiver the patient allowed to manage medicines).
+ * One dose time with its medicines. Every time shown is the patient's own time;
+ * when the viewer is in another zone it is labeled, e.g. "(New York time)".
+ * `canConfirm` shows the one-tap button (the patient, or someone they allowed).
  */
 export function SlotCard({
   slot,
   patientId,
-  timeZone,
+  patientTz,
+  viewerTz,
+  viewerId,
   canConfirm,
   big,
-  names,
   onChanged,
 }: {
   slot: SlotView;
   patientId: string;
-  timeZone: string;
+  patientTz: string;
+  viewerTz: string;
+  viewerId: string;
   canConfirm: boolean;
   big?: boolean;
-  names?: Record<string, string>;
   onChanged: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const b = BADGE[slot.status];
   const border = { taken: C.done, due: C.due, missed: C.missed, later: C.line }[slot.status];
+  const zone = viewerTz !== patientTz ? ` (${zoneCity(patientTz)} time)` : '';
   const label = `${slotName(slot.minutes)} · ${formatClock(slot.minutes)}`;
 
   async function run(fn: () => Promise<void>) {
@@ -63,23 +68,20 @@ export function SlotCard({
   }
 
   const pending = slot.meds.filter((r) => !r.event).length;
-  const by = slot.recordedBy && names?.[slot.recordedBy];
+  const who = (id: string | null, name: string | null) => (id && id === viewerId ? 'you' : name ?? 'someone in the circle');
 
   return (
     <View
-      style={{
-        backgroundColor: C.surface,
-        borderWidth: 2,
-        borderColor: border,
-        borderRadius: 20,
-        padding: 16,
-        marginBottom: 14,
-      }}
+      style={{ backgroundColor: C.surface, borderWidth: 2, borderColor: border, borderRadius: 20, padding: 16, marginBottom: 14 }}
+      accessibilityLabel={`${label}${zone}, ${b.text.replace(/^[✓●!] /, '')}`}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <T variant="h2" style={{ marginTop: 0, marginBottom: 0, fontSize: big ? 22 : 19 }}>
-          {label}
-        </T>
+        <View style={{ flex: 1 }}>
+          <T variant="h2" style={{ marginTop: 0, marginBottom: 0, fontSize: big ? 22 : 19 }}>
+            {label}
+          </T>
+          {zone ? <T variant="small">{zone.trim()}</T> : null}
+        </View>
         <Badge kind={b.kind} text={b.text} />
       </View>
       <View style={{ marginTop: 8, gap: 2 }}>
@@ -89,15 +91,15 @@ export function SlotCard({
             disabled={!canConfirm || busy}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: !!event, disabled: !canConfirm }}
-            accessibilityLabel={`${med.name}${med.strength ? ' ' + med.strength : ''}, ${event ? 'confirmed' : 'not confirmed'}`}
+            accessibilityLabel={`${med.name}${med.strength ? ', ' + med.strength : ''}, ${unitsText(med.units_per_dose)}, ${event ? 'confirmed' : 'not confirmed'}`}
             onPress={() => run(() => (event ? undoSlot(slot, med.id) : confirmSlot(patientId, slot, med.id)))}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, minHeight: 44 }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, minHeight: 48 }}
           >
             <View
               style={{
-                width: 28,
-                height: 28,
-                borderRadius: 14,
+                width: 30,
+                height: 30,
+                borderRadius: 15,
                 borderWidth: 3,
                 borderColor: event ? C.done : C.line,
                 backgroundColor: event ? C.done : 'transparent',
@@ -109,8 +111,14 @@ export function SlotCard({
             </View>
             <View style={{ flex: 1 }}>
               <T style={{ fontWeight: '700', fontSize: big ? 18 : 17 }}>{med.name}</T>
-              {med.strength || med.instructions ? (
-                <T variant="small">{[med.strength, med.instructions].filter(Boolean).join(' · ')}</T>
+              <T variant="small">
+                {[med.strength, unitsText(med.units_per_dose), med.instructions].filter(Boolean).join(' · ')}
+              </T>
+              {event && slot.status !== 'taken' ? (
+                <T variant="small" style={{ color: C.done }}>
+                  ✓ {timeIn(event.recorded_at, patientTz)}
+                  {zone} · {who(event.recorded_by, event.recorded_by_name)}
+                </T>
               ) : null}
             </View>
           </Pressable>
@@ -119,8 +127,8 @@ export function SlotCard({
 
       {slot.status === 'taken' && slot.takenAt ? (
         <T style={{ color: C.done, fontWeight: '700', marginTop: 8 }}>
-          ✓ Confirmed at {timeOf(slot.takenAt, timeZone)}
-          {by ? ` by ${by}` : ''}
+          ✓ Confirmed at {timeIn(slot.takenAt, patientTz)}
+          {zone} by {who(slot.recordedBy, slot.recordedByName)}
         </T>
       ) : null}
 

@@ -4,9 +4,9 @@ import { View } from 'react-native';
 
 import { SlotCard } from '@/components/DoseDay';
 import { C } from '@/components/theme';
-import { BackLink, Button, Card, ConfirmButton, Header, Loading, Notice, Screen, T, Toggle } from '@/components/ui';
-import { lastDays, WeekStrip } from '@/components/Week';
-import { buildDay, daySummary, useMyLinks, usePatientData, useTick } from '@/lib/data';
+import { BackLink, Button, Card, ConfirmButton, Header, Loading, Notice, Screen, SyncNote, T, Toggle } from '@/components/ui';
+import { WeekStrip } from '@/components/Week';
+import { buildDay, daySummary, lastDays, useMyLinks, usePatientData, useTick, zoneCity } from '@/lib/data';
 import { useSession } from '@/lib/session';
 import { errorText, supabase } from '@/lib/supabase';
 import { formatClock, longDate, zonedNow } from '@/lib/time';
@@ -16,21 +16,21 @@ export default function Person() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const tick = useTick();
-  const { patient, meds, events, loading, error, reload } = usePatientData(id);
+  const { patient, versions, events, loading, error, reload, lastSync, offline } = usePatientData(id);
   const { asCaregiver, reload: reloadLinks } = useMyLinks(profile?.id);
   const link = asCaregiver.find((l) => l.patient_id === id);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const now = useMemo(() => zonedNow(patient?.timezone ?? 'UTC'), [patient?.timezone, tick, events]);
-  const slots = useMemo(() => (patient ? buildDay(now.date, meds, events, patient, now) : []), [patient, meds, events, now]);
-  const days = useMemo(() => (patient ? lastDays(patient, meds, events, now) : []), [patient, meds, events, now]);
+  const slots = useMemo(() => (patient ? buildDay(now.date, versions, events, patient, now) : []), [patient, versions, events, now]);
+  const days = useMemo(() => (patient ? lastDays(7, versions, events, patient, now) : []), [patient, versions, events, now]);
   const sum = daySummary(slots);
   const missed = slots.filter((s) => s.status === 'missed');
 
   if (!profile) return <Loading />;
   if (loading) return <Loading />;
-  if (!patient || error) {
+  if (!patient) {
     return (
       <Screen>
         <BackLink />
@@ -41,8 +41,8 @@ export default function Person() {
 
   const myTz = profile.timezone;
   const otherZone = myTz !== patient.timezone;
-  const canManage = !!link?.can_manage_meds;
-  const names: Record<string, string> = { [patient.id]: patient.display_name, [profile.id]: 'you' };
+  const canConfirm = !!link?.can_manage_meds;
+  const zone = otherZone ? ` (${zoneCity(patient.timezone)} time)` : '';
 
   async function nudge() {
     setBusy(true);
@@ -57,13 +57,18 @@ export default function Person() {
       <BackLink label="My people" />
       <Header
         title={patient.display_name}
-        sub={`${longDate(now.date)}${otherZone ? ` · ${formatClock(now.minutes)} their time` : ''}`}
+        sub={`${longDate(now.date)}${otherZone ? ` · it’s ${formatClock(now.minutes)} in ${zoneCity(patient.timezone)}` : ''}`}
       />
+      <SyncNote lastSync={lastSync} offline={offline} onRetry={reload} />
+      {otherZone ? (
+        <T variant="small">All times on this screen are {patient.display_name}’s time ({zoneCity(patient.timezone)}).</T>
+      ) : null}
 
       {missed.length ? (
         <View style={{ backgroundColor: C.missedTint, borderColor: C.missed, borderWidth: 2, borderRadius: 16, padding: 14, marginVertical: 8 }}>
           <T style={{ fontWeight: '700', color: C.missed }}>
-            {patient.display_name} hasn’t confirmed the {missed.map((s) => formatClock(s.minutes)).join(' and ')} medicines
+            {patient.display_name} hasn’t confirmed the {missed.map((s) => formatClock(s.minutes)).join(' and ')}
+            {zone} medicines
           </T>
           <T variant="small">Confirmations appear here the moment they tap.</T>
           <Button title={`Send ${patient.display_name} a reminder`} busy={busy} onPress={nudge} />
@@ -80,9 +85,10 @@ export default function Person() {
           key={slot.time}
           slot={slot}
           patientId={patient.id}
-          timeZone={myTz}
-          canConfirm={canManage}
-          names={names}
+          patientTz={patient.timezone}
+          viewerTz={myTz}
+          viewerId={profile.id}
+          canConfirm={canConfirm}
           onChanged={reload}
         />
       ))}
@@ -108,9 +114,9 @@ export default function Person() {
       ) : null}
       <Card style={{ marginTop: 10 }}>
         <T variant="small">
-          {canManage
-            ? `${patient.display_name} lets you add and edit medicines and confirm doses for them.`
-            : `You can view only. ${patient.display_name} can let you edit from their Family screen.`}
+          {canConfirm
+            ? `${patient.display_name} lets you confirm doses for them. Your name is shown on anything you confirm. Only ${patient.display_name} can add or change medicines.`
+            : `You can view only. ${patient.display_name} can let you confirm doses from their Family screen. Only ${patient.display_name} can add or change medicines.`}
         </T>
       </Card>
       <ConfirmButton

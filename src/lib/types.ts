@@ -55,6 +55,29 @@ export interface DoseEvent {
   status: 'taken' | 'skipped';
   recorded_at: string;
   recorded_by: string | null;
+  recorded_by_name: string | null;
+}
+
+export interface MedicationVersion {
+  id: number;
+  medication_id: string;
+  patient_id: string;
+  effective_from: string;
+  name: string;
+  strength: string | null;
+  instructions: string | null;
+  dose_times: string[];
+  units_per_dose: number;
+  active: boolean;
+  changed_by: string | null;
+  changed_by_name: string | null;
+  change: 'created' | 'edited' | 'removed' | 'restored' | 'recorded';
+}
+
+export interface CirclePerson {
+  id: string;
+  display_name: string;
+  relation: 'patient' | 'family';
 }
 
 export interface AppNotification {
@@ -62,11 +85,12 @@ export interface AppNotification {
   recipient_id: string;
   patient_id: string | null;
   sender_id: string | null;
-  kind: 'dose_due' | 'missed_dose' | 'late_confirm' | 'nudge' | 'circle';
+  kind: 'dose_due' | 'missed_dose' | 'late_confirm' | 'nudge' | 'circle' | 'test';
   title: string;
   body: string;
   created_at: string;
   read_at: string | null;
   push_sent_at: string | null;
   push_error: string | null;
+  push_attempts?: number;
 }

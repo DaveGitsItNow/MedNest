@@ -4,8 +4,8 @@ import { View } from 'react-native';
 
 import { C } from '@/components/theme';
 import { BackLink, Badge, Card, Header, Loading, Notice, Screen, T } from '@/components/ui';
-import { lastDays, WeekStrip } from '@/components/Week';
-import { useMyLinks, usePatientData, useTick } from '@/lib/data';
+import { WeekStrip } from '@/components/Week';
+import { lastDays, unitsText, usePatientData, useTick, zoneCity } from '@/lib/data';
 import { useSession } from '@/lib/session';
 import { formatClock, friendlyDate, slotName, zonedNow } from '@/lib/time';
 
@@ -14,19 +14,14 @@ export default function History() {
   const params = useLocalSearchParams<{ patient?: string }>();
   const patientId = params.patient || profile?.id;
   const tick = useTick(60000);
-  const { patient, meds, events, loading, error } = usePatientData(patientId);
-  const { links } = useMyLinks(profile?.id);
+  const { patient, versions, events, loading, error } = usePatientData(patientId);
   const now = useMemo(() => zonedNow(patient?.timezone ?? 'UTC'), [patient?.timezone, tick, events]);
-  const days = useMemo(() => (patient ? lastDays(patient, meds, events, now) : []), [patient, meds, events, now]);
+  const days = useMemo(() => (patient ? lastDays(7, versions, events, patient, now) : []), [patient, versions, events, now]);
+  const who = (id: string | null, name: string | null) => (id && id === profile?.id ? 'you' : name ?? 'someone in the circle');
 
-  const names: Record<string, string> = {};
-  for (const l of links) {
-    if (l.patient) names[l.patient.id] = l.patient.display_name;
-    if (l.caregiver) names[l.caregiver.id] = l.caregiver.display_name;
-  }
-  if (profile) names[profile.id] = 'you';
-
-  const tz = profile?.timezone ?? 'UTC';
+  // Every time is the patient's own time, so a Tampa patient and a Burbank caregiver see the same day.
+  const tz = patient?.timezone ?? profile?.timezone ?? 'UTC';
+  const otherZone = !!profile && !!patient && profile.timezone !== patient.timezone;
   const at = (iso: string) => new Date(iso).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: tz });
 
   if (!profile || loading) return <Loading />;
@@ -55,7 +50,8 @@ export default function History() {
               {s.meds.map(({ med, event }) => (
                 <T key={med.id} variant="small">
                   {event ? '✓' : '○'} {med.name}
-                  {event ? ` — ${at(event.recorded_at)}${event.recorded_by && names[event.recorded_by] ? ` by ${names[event.recorded_by]}` : ''}` : ''}
+                  {med.strength ? ` ${med.strength}` : ''} · {unitsText(med.units_per_dose)}
+                  {event ? ` — confirmed ${at(event.recorded_at)} by ${who(event.recorded_by, event.recorded_by_name)}` : ''}
                 </T>
               ))}
             </View>
@@ -63,7 +59,7 @@ export default function History() {
         </Card>
       ))}
       <T variant="small" style={{ textAlign: 'center' }}>
-        Times are shown in your time zone ({tz}). Undoing a confirmation removes it from this list; every change is kept in the account’s audit log.
+        All times are {otherZone ? `${patient?.display_name}’s time (${zoneCity(tz)})` : `in ${zoneCity(tz)} time`}. Each day shows the schedule as it was that day, so editing or removing a medicine doesn’t change past days. Undoing a confirmation removes it from this list; every change is kept in the account’s audit log.
       </T>
     </Screen>
   );

@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { Platform } from 'react-native';
+
 import { errorText, supabase } from './supabase';
-import { addDays, existedAt, slotStatus, timeToMinutes, zonedNow, type SlotStatus, type ZonedNow } from './time';
-import type { CareLink, DoseEvent, Medication, Profile } from './types';
+import { addDays, zonedNow } from './time';
+import type { CareLink, CirclePerson, DoseEvent, Medication, MedicationVersion, Profile } from './types';
+export { buildDay, daySummary, lastDays, unitsText, zoneCity, type MedView, type SlotView } from './day';
+import type { SlotView } from './day';
 
 /** Calls `fn` at most once per `ms`, trailing. */
 function useDebounced(fn: () => void, ms: number) {
@@ -30,19 +34,27 @@ export const HISTORY_DAYS = 7;
 export interface PatientData {
   patient: Profile | null;
   meds: Medication[];
+  versions: MedicationVersion[];
   events: DoseEvent[];
+  people: CirclePerson[];
   loading: boolean;
   error: string | null;
+  lastSync: Date | null; // last time everything loaded successfully
+  offline: boolean; // the last attempt failed, so what's shown may be out of date
   reload: () => Promise<void>;
 }
 
-/** One person's medicines and recent confirmations, kept live. */
+/** One person's medicines, schedule history, confirmations and circle, kept live. */
 export function usePatientData(patientId: string | undefined | null): PatientData {
   const [patient, setPatient] = useState<Profile | null>(null);
   const [meds, setMeds] = useState<Medication[]>([]);
+  const [versions, setVersions] = useState<MedicationVersion[]>([]);
   const [events, setEvents] = useState<DoseEvent[]>([]);
+  const [people, setPeople] = useState<CirclePerson[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [lastSync, setLastSync] = useState<Date | null>(null);
+  const [offline, setOffline] = useState(false);
 
   const reload = useCallback(async () => {
     if (!patientId) return;
@@ -50,29 +62,44 @@ export function usePatientData(patientId: string | undefined | null): PatientDat
       const { data: p, error: pe } = await supabase.from('profiles').select('*').eq('id', patientId).maybeSingle();
       if (pe) throw pe;
       if (!p) {
+        // Access was removed or never granted: clear anything shown before.
         setPatient(null);
+        setMeds([]);
+        setVersions([]);
+        setEvents([]);
+        setPeople([]);
         setError('You don’t have access to this person’s medicines.');
+        setOffline(false);
         return;
       }
-      setPatient(p as Profile);
       const tz = (p as Profile).timezone;
       const from = addDays(zonedNow(tz).date, -(HISTORY_DAYS + 1));
-      const [m, e] = await Promise.all([
+      const [m, v, e, c] = await Promise.all([
         supabase.from('medications').select('*').eq('patient_id', patientId).order('created_at'),
+        supabase.from('medication_versions').select('*').eq('patient_id', patientId).order('effective_from'),
         supabase
           .from('dose_events')
           .select('*')
           .eq('patient_id', patientId)
           .gte('scheduled_date', from)
           .order('recorded_at', { ascending: false }),
+        supabase.rpc('circle_people', { p_patient: patientId }),
       ]);
       if (m.error) throw m.error;
+      if (v.error) throw v.error;
       if (e.error) throw e.error;
+      setPatient(p as Profile);
       setMeds(m.data as Medication[]);
+      setVersions(v.data as MedicationVersion[]);
       setEvents(e.data as DoseEvent[]);
+      setPeople((c.data ?? []) as CirclePerson[]);
       setError(null);
+      setOffline(false);
+      setLastSync(new Date());
     } catch (err) {
-      setError(errorText(err));
+      const msg = errorText(err);
+      setError(msg);
+      setOffline(true);
     } finally {
       setLoading(false);
     }
@@ -82,6 +109,12 @@ export function usePatientData(patientId: string | undefined | null): PatientDat
 
   useEffect(() => {
     setLoading(true);
+    setPatient(null);
+    setMeds([]);
+    setVersions([]);
+    setEvents([]);
+    setPeople([]);
+    setLastSync(null);
     reload();
     if (!patientId) return;
     // Live updates. Deletes can't be filtered server-side, so any delete triggers a refresh.
@@ -90,77 +123,31 @@ export function usePatientData(patientId: string | undefined | null): PatientDat
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'dose_events', filter: `patient_id=eq.${patientId}` }, soon)
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'dose_events' }, soon)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'medications', filter: `patient_id=eq.${patientId}` }, soon)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'medication_versions', filter: `patient_id=eq.${patientId}` }, soon)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'care_links', filter: `patient_id=eq.${patientId}` }, soon)
       .subscribe();
-    const poll = setInterval(reload, 60000); // safety net if the live connection drops
+    const poll = setInterval(reload, 30000); // safety net if the live connection drops
+    let off: (() => void) | undefined;
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const goOffline = () => setOffline(true);
+      const back = () => reload();
+      window.addEventListener('offline', goOffline);
+      window.addEventListener('online', back);
+      document.addEventListener('visibilitychange', back);
+      off = () => {
+        window.removeEventListener('offline', goOffline);
+        window.removeEventListener('online', back);
+        document.removeEventListener('visibilitychange', back);
+      };
+    }
     return () => {
       clearInterval(poll);
+      off?.();
       supabase.removeChannel(ch);
     };
   }, [patientId, reload, soon]);
 
-  return { patient, meds, events, loading, error, reload };
-}
-
-export interface SlotView {
-  date: string;
-  time: string; // HH:MM:SS
-  minutes: number;
-  status: SlotStatus;
-  meds: { med: Medication; event: DoseEvent | undefined }[];
-  takenAt: string | null; // latest confirmation time (ISO)
-  recordedBy: string | null;
-}
-
-/** Builds the dose slots for one day from medicines and confirmations. */
-export function buildDay(
-  date: string,
-  meds: Medication[],
-  events: DoseEvent[],
-  patient: Profile,
-  now: ZonedNow,
-): SlotView[] {
-  const byTime = new Map<string, Medication[]>();
-  for (const m of meds) {
-    if (!m.active) continue;
-    for (const t of m.dose_times) {
-      if (!existedAt(m.created_at, patient.timezone, date, timeToMinutes(t))) continue;
-      const list = byTime.get(t) ?? [];
-      list.push(m);
-      byTime.set(t, list);
-    }
-  }
-  const slots: SlotView[] = [];
-  for (const [time, list] of byTime) {
-    const rows = list.map((med) => ({
-      med,
-      event: events.find((e) => e.medication_id === med.id && e.scheduled_date === date && e.scheduled_time === time),
-    }));
-    const done = rows.every((r) => r.event);
-    const minutes = timeToMinutes(time);
-    const confirmed = rows.map((r) => r.event).filter(Boolean) as DoseEvent[];
-    confirmed.sort((a, b) => (a.recorded_at < b.recorded_at ? 1 : -1));
-    slots.push({
-      date,
-      time,
-      minutes,
-      status: slotStatus({ date, slotMinutes: minutes, today: now, graceMinutes: patient.grace_minutes, done }),
-      meds: rows,
-      takenAt: done && confirmed[0] ? confirmed[0].recorded_at : null,
-      recordedBy: done && confirmed[0] ? confirmed[0].recorded_by : null,
-    });
-  }
-  return slots.sort((a, b) => a.minutes - b.minutes);
-}
-
-export function daySummary(slots: SlotView[]) {
-  const counted = slots.filter((s) => s.status !== 'later');
-  return {
-    total: slots.length,
-    done: slots.filter((s) => s.status === 'taken').length,
-    missed: slots.filter((s) => s.status === 'missed').length,
-    due: slots.filter((s) => s.status === 'due').length,
-    counted: counted.length,
-  };
+  return { patient, meds, versions, events, people, loading, error, lastSync, offline, reload };
 }
 
 /** Confirm every unconfirmed medicine in a dose slot with one tap. */
