@@ -66,7 +66,7 @@ async function signUp(page, p, role) {
   await page.getByLabel('First name').fill(p.name);
   await page.getByLabel('Email').fill(p.email);
   await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('switch', { name: /made-up medicine/ }).click();
+  await page.getByRole('switch', { name: /agree to how MedNest uses/ }).click();
   await page.getByRole('button', { name: 'Create account' }).click();
 }
 
@@ -143,7 +143,7 @@ try {
     await B.getByLabel('First name').fill(dave.name);
     await B.getByLabel('Email').fill(dave.email);
     await B.getByLabel('Password').fill(PASSWORD);
-    await B.getByRole('switch', { name: /made-up medicine/ }).click();
+    await B.getByRole('switch', { name: /agree to how MedNest uses/ }).click();
     await B.getByRole('button', { name: 'Create account' }).click();
     await B.waitForURL(/join/);
     const kept = await B.getByLabel('Invite code').filter({ visible: true }).inputValue();
@@ -247,7 +247,10 @@ try {
     await A.getByRole('tab', { name: 'Medicines' }).click();
     await A.getByText('Nestamol (fictional) added').filter({ visible: true }).first().waitFor();
     await A.getByText(/· by Dave$/).filter({ visible: true }).first().waitFor();
-    await A.getByText('Interaction check: not run').filter({ visible: true }).first().waitFor(); // requested automatically; no licensed source yet
+    // Practice medicines get a clearly stamped simulated check; the real-looking one added by Dave is listed as not checked.
+    await A.getByText(/SIMULATED EXAMPLE/).filter({ visible: true }).first().waitFor();
+    await A.getByText(/Placebrin \+ Testamol · Moderate \(simulated\)/).filter({ visible: true }).first().waitFor();
+    await A.getByText(/Not checked: Nestamol/).filter({ visible: true }).first().waitFor();
     await A.getByRole('button', { name: 'See all activity' }).click();
     await A.getByText('Testamol (fictional) confirmed').filter({ visible: true }).first().waitFor();
     await A.getByText('Testamol (fictional) confirmation undone').filter({ visible: true }).first().waitFor();

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
+import { simulateCheck } from '@/lib/practice';
 import { supabase } from '@/lib/supabase';
 import { C } from './theme';
 import { Card, T } from './ui';
@@ -24,7 +25,17 @@ interface Check {
  * A check is requested by the server on every add or change. Results only ever
  * come from a licensed source; MedNest never writes its own.
  */
-export function InteractionCheck({ patientId, patientTz, changeKey }: { patientId: string; patientTz: string; changeKey: string }) {
+export function InteractionCheck({
+  patientId,
+  patientTz,
+  changeKey,
+  names,
+}: {
+  patientId: string;
+  patientTz: string;
+  changeKey: string;
+  names: string[];
+}) {
   const [check, setCheck] = useState<Check | null>(null);
   useEffect(() => {
     let alive = true;
@@ -63,6 +74,36 @@ export function InteractionCheck({ patientId, patientTz, changeKey }: { patientI
     title = 'Interaction check: couldn’t run';
     body = 'The drug database didn’t answer. MedNest will try again on the next change.';
     color = C.missed;
+  }
+
+  const sim = simulateCheck(names);
+  if (sim.practice.length) {
+    return (
+      <Card style={{ marginTop: 16, borderLeftWidth: 6, borderLeftColor: C.due, borderStyle: 'dashed' }}>
+        <T style={{ fontWeight: '700', letterSpacing: 1 }}>SIMULATED EXAMPLE · NOT REAL DRUG INFORMATION</T>
+        <T variant="small">
+          This test shows what an interaction check could look like, using the made-up practice medicines only ({sim.practice.join(', ')}).
+        </T>
+        {sim.findings.length === 0 ? (
+          <T style={{ marginTop: 8 }}>Simulated result: no interactions among the practice medicines on this list.</T>
+        ) : (
+          sim.findings.map((f) => (
+            <View key={f.drugs.join('+')} style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 8 }}>
+              <T style={{ fontWeight: '700' }}>
+                {f.drugs.join(' + ')} · {f.severity} (simulated)
+              </T>
+              <T variant="small">What happens: {f.description}</T>
+              <T variant="small">What to do: {f.management}</T>
+            </View>
+          ))
+        )}
+        {sim.notChecked.length ? (
+          <T variant="small" style={{ marginTop: 10 }}>
+            Not checked: {sim.notChecked.join(', ')}. The simulation never judges real medicines; real checks need a licensed drug database.
+          </T>
+        ) : null}
+      </Card>
+    );
   }
 
   return (

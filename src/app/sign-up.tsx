@@ -57,7 +57,7 @@ export default function SignUp() {
     if (!name.trim()) return setError('Add your first name.');
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError('Enter a valid email address.');
     if (password.length < 8) return setError('Use a password of at least 8 characters.');
-    if (!agree) return setError('Please confirm you’ll use made-up medicine details during the beta.');
+    if (!agree) return setError('Please read and agree to how MedNest uses your information.');
     setBusy(true);
     try {
       const { data, error: e } = await supabase.auth.signUp({
@@ -114,11 +114,14 @@ export default function SignUp() {
         hint="At least 8 characters."
       />
       <Toggle
-        label="I’ll use made-up medicine details"
-        sub="This is a test version. Don’t enter real health information yet."
+        label="I agree to how MedNest uses my information"
+        sub="Adding real medicines is optional. Only you and family you approve see them, and you can delete everything at any time. MedNest doesn’t give medical advice."
         value={agree}
         onChange={setAgree}
       />
+      <Link href="/privacy" style={{ color: C.primary, fontWeight: '700', paddingVertical: 8 }}>
+        Read how your information is used
+      </Link>
       {error ? <Notice kind="error">{error}</Notice> : null}
       <Button title="Create account" big busy={busy} onPress={submit} />
       <Link href="/sign-in" style={{ color: C.primary, fontWeight: '700', textAlign: 'center', padding: 14 }}>

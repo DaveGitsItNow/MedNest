@@ -111,6 +111,7 @@ export default function Scan() {
             kind="quiet"
             onPress={() => router.replace({ pathname: '/medicine', params: params.patient ? { patient: params.patient } : {} })}
           />
+          <Button title="No bottle handy? Use practice labels" kind="quiet" onPress={() => router.push('/labels')} />
           <T variant="small" style={{ marginTop: 12 }}>
             The photo is read on this device and is never uploaded or kept. Only what you confirm is saved, and only if you choose to add it.
           </T>

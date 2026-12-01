@@ -96,6 +96,7 @@ export default function Medicines() {
           patientId={patient.id}
           patientTz={patient.timezone}
           changeKey={active.map((m) => `${m.id}:${m.name}:${m.strength ?? ''}`).join('|')}
+          names={active.map((m) => m.name)}
         />
       ) : null}
     </Screen>

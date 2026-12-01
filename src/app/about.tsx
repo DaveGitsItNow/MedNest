@@ -1,5 +1,8 @@
 import React from 'react';
 
+import { Link } from 'expo-router';
+
+import { C } from '@/components/theme';
 import { BackLink, Card, Logo, Screen, T } from '@/components/ui';
 import { useSession } from '@/lib/session';
 
@@ -19,15 +22,16 @@ export default function About() {
         <T variant="small">• Your own account, on any device</T>
         <T variant="small">• Medicines with daily dose times, saved to your account</T>
         <T variant="small">• One-tap dose confirmation and a 7-day history</T>
-        <T variant="small">• Family invites that you approve, with alert and editing permissions</T>
+        <T variant="small">• Label scanning for medicines and supplements, read on your phone</T>
+        <T variant="small">• Family invites that you approve; everyone in the circle can add and change medicines, with names on every change</T>
+        <T variant="small">• An activity trail of who did what, and when</T>
         <T variant="small">• Live updates: family sees a confirmation within seconds</T>
         <T variant="small">• Dose-time reminders and missed-dose alerts, checked by the server every minute</T>
       </Card>
 
       <Card>
         <T style={{ fontWeight: '700' }}>Not in this beta</T>
-        <T variant="small">• Drug-interaction checks. These need a licensed clinical database and will not be shown until then.</T>
-        <T variant="small">• Label and barcode scanning.</T>
+        <T variant="small">• Real drug-interaction checks. They need a licensed clinical database. This test shows clearly marked, simulated examples for the practice medicines only.</T>
         <T variant="small">• The iPhone app. On iPhone, add this site to your Home Screen to get notifications.</T>
       </Card>
 
@@ -38,9 +42,9 @@ export default function About() {
           medicine was taken. Notifications never show medicine names. Only people you approve can see your medicines, and you can
           remove anyone or delete your account at any time.
         </T>
-        <T variant="small" style={{ marginTop: 6 }}>
-          Please use made-up names and medicines during the beta.
-        </T>
+        <Link href="/privacy" style={{ color: C.primary, fontWeight: '700', marginTop: 6 }}>
+          How your information is used
+        </Link>
       </Card>
       <T variant="small" style={{ textAlign: 'center' }}>
         Build {(process.env.EXPO_PUBLIC_COMMIT ?? 'local').slice(0, 7)}

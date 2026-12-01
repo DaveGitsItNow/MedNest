@@ -21,9 +21,10 @@ export default function Welcome() {
       <Button title="Create an account" big onPress={() => router.push('/sign-up')} style={{ marginTop: 24 }} />
       <Button title="I already have an account" kind="secondary" onPress={() => router.push('/sign-in')} />
       <Notice kind="warn">
-        <T style={{ fontWeight: '700' }}>Beta for testing</T>
+        <T style={{ fontWeight: '700' }}>Test version</T>
         <T variant="small">
-          Please use made-up names and medicines while we test. MedNest tracks what you report; it does not give medical advice.
+          Real medicines are optional. Scanned photos are read on your phone and never uploaded. MedNest records what you report; it doesn’t give
+          medical advice.
         </T>
       </Notice>
       <Card style={{ marginTop: 8 }}>
