@@ -6,10 +6,10 @@ import { SlotCard } from '@/components/DoseDay';
 import { C } from '@/components/theme';
 import { GetStarted } from '@/components/GetStarted';
 import { Button, Card, Header, Loading, Notice, Screen, SyncNote, T } from '@/components/ui';
-import { buildDay, daySummary, useMyLinks, usePatientData, useTick } from '@/lib/data';
+import { buildDay, daySummary, nextSlot, useMyLinks, usePatientData, useTick } from '@/lib/data';
 import { useNotifications } from '@/lib/notifications';
 import { useSession } from '@/lib/session';
-import { daysOfSupply, longDate, zonedNow } from '@/lib/time';
+import { daysOfSupply, longDate, untilText, zonedNow } from '@/lib/time';
 
 export default function Today() {
   const { profile } = useSession();
@@ -25,6 +25,8 @@ export default function Today() {
     [patient, versions, events, now],
   );
   const sum = daySummary(slots);
+  const next = nextSlot(slots);
+  const rest = slots.filter((s) => s !== next);
   const active = meds.filter((m) => m.active);
   const low = active.filter((m) => {
     const d = daysOfSupply({
@@ -48,7 +50,6 @@ export default function Today() {
     <Screen>
       <Header title={`${greet}, ${profile.display_name}`} sub={longDate(now.date)} />
       <SyncNote lastSync={lastSync} offline={offline} onRetry={reload} />
-      <GetStarted role="patient" hasMedicines={meds.some((m) => m.active)} hasFamily={asPatient.length > 0} />
       {error && !offline ? <Notice kind="error">{error}</Notice> : null}
 
       {nudge ? (
@@ -70,56 +71,90 @@ export default function Today() {
       {loading ? (
         <Loading />
       ) : active.length === 0 ? (
-        <Card>
-          <T variant="h2" style={{ marginTop: 0 }}>
-            Add your first medicine
-          </T>
-          <T variant="muted">Add each medicine with the times you take it. MedNest builds your daily checklist from that.</T>
-          <Button title="Add a medicine" big onPress={() => router.push('/medicine')} />
-        </Card>
+        <>
+          <GetStarted role="patient" hasMedicines={false} hasFamily={asPatient.length > 0} />
+          <Card>
+            <T variant="h2" style={{ marginTop: 0 }}>
+              Add your first medicine
+            </T>
+            <T variant="muted">Add each medicine with the times you take it. MedNest builds your daily checklist from that.</T>
+            <Button title="Add a medicine" big onPress={() => router.push('/medicine')} />
+          </Card>
+        </>
       ) : (
         <>
-          <View style={{ marginVertical: 8 }}>
-            <T style={{ fontWeight: '700' }}>
-              {sum.done} of {sum.total} dose times confirmed today
-            </T>
-            <View style={{ height: 12, borderRadius: 6, backgroundColor: C.line, overflow: 'hidden', marginTop: 6 }}>
-              <View style={{ height: 12, width: `${sum.total ? (sum.done / sum.total) * 100 : 0}%`, backgroundColor: C.done }} />
-            </View>
-          </View>
-          {slots.length === 0 ? (
-            <Notice>Nothing is scheduled for the rest of today.</Notice>
+          {next ? (
+            <SlotCard
+              key={`next-${next.time}`}
+              slot={next}
+              patientId={profile.id}
+              patientTz={patient!.timezone}
+              viewerTz={patient!.timezone}
+              viewerId={profile.id}
+              canConfirm
+              hero
+              eyebrow={next.status === 'due' ? 'Due now' : `Next dose · ${untilText(now.minutes, next.minutes)}`}
+              onChanged={reload}
+            />
+          ) : slots.length ? (
+            <Card style={{ borderWidth: 3, borderColor: sum.missed ? C.edge : C.done, padding: 20 }}>
+              <T variant="h2" style={{ marginTop: 0, fontSize: 28, lineHeight: 34 }}>
+                {sum.missed ? 'No more doses today' : '✓ All done for today'}
+              </T>
+              <T variant="muted">
+                {sum.missed
+                  ? 'Some earlier times aren’t confirmed. If you took them, tap them below to confirm.'
+                  : 'Every dose time today is confirmed.'}
+              </T>
+            </Card>
           ) : (
-            slots.map((slot) => (
-              <SlotCard
-                key={slot.time}
-                slot={slot}
-                patientId={profile.id}
-                patientTz={patient!.timezone}
-                viewerTz={patient!.timezone}
-                viewerId={profile.id}
-                canConfirm
-                big
-                onChanged={reload}
-              />
-            ))
+            <Notice>Nothing is scheduled today.</Notice>
           )}
+
+          {slots.length ? (
+            <>
+              <T variant="h2" accessibilityRole="header">
+                Today’s doses
+              </T>
+              <T style={{ fontWeight: '600' }}>
+                {sum.done} of {sum.total} dose times confirmed
+              </T>
+              <View style={{ height: 12, borderRadius: 6, backgroundColor: C.line, overflow: 'hidden', marginTop: 6, marginBottom: 12 }}>
+                <View style={{ height: 12, width: `${sum.total ? (sum.done / sum.total) * 100 : 0}%`, backgroundColor: C.done }} />
+              </View>
+              {rest.map((slot) => (
+                <SlotCard
+                  key={slot.time}
+                  slot={slot}
+                  patientId={profile.id}
+                  patientTz={patient!.timezone}
+                  viewerTz={patient!.timezone}
+                  viewerId={profile.id}
+                  canConfirm
+                  onChanged={reload}
+                />
+              ))}
+            </>
+          ) : null}
+          {low.length ? (
+            <Notice kind="warn">
+              <T style={{ fontWeight: '700' }}>Running low: {low.map((m) => m.name).join(', ')}</T>
+              <T variant="small">
+                Estimated about a week or less left, based on the count you entered and the schedule. After a refill, open the medicine and tap “I refilled it”.
+              </T>
+            </Notice>
+          ) : null}
           <Button title="See my last 7 days" kind="quiet" onPress={() => router.push('/history')} />
           <Button title="See activity (who changed what)" kind="quiet" onPress={() => router.push('/activity')} />
+          <GetStarted role="patient" hasMedicines hasFamily={asPatient.length > 0} />
         </>
       )}
 
-      {low.length ? (
-        <Notice kind="warn">
-          <T style={{ fontWeight: '700' }}>Running low: {low.map((m) => m.name).join(', ')}</T>
-          <T variant="small">
-            Estimated about a week or less left, based on the count you entered and the schedule. After a refill, open the medicine and tap “I refilled it”.
-          </T>
-        </Notice>
-      ) : null}
-
+      <T variant="h2" accessibilityRole="header">
+        Family
+      </T>
       {helping.length ? (
-        <Card style={{ marginTop: 8 }}>
+        <Card>
           <T style={{ fontWeight: '700' }}>People you help</T>
           {helping.map((l) => (
             <Button
@@ -132,7 +167,7 @@ export default function Today() {
         </Card>
       ) : null}
 
-      <Card style={{ marginTop: 8 }}>
+      <Card>
         <T style={{ fontWeight: '700' }}>
           {circle.length
             ? `${circle.map((l) => l.caregiver?.display_name).join(', ')} can see when you confirm.`

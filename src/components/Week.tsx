@@ -20,7 +20,7 @@ export function WeekStrip({ days, today }: { days: { date: string; slots: SlotVi
         const label = friendlyDate(date, today);
         return (
           <View key={date} style={{ flex: 1, alignItems: 'center', gap: 4 }} accessibilityLabel={`${label}: ${ok} of ${tot} dose times confirmed`}>
-            <T variant="small" style={{ fontSize: 12 }}>
+            <T variant="small" style={{ fontSize: 13 }}>
               {date === today ? 'Today' : label.split(',')[0].slice(0, 3)}
             </T>
             <View
@@ -31,10 +31,10 @@ export function WeekStrip({ days, today }: { days: { date: string; slots: SlotVi
                 alignItems: 'center',
                 backgroundColor: bg,
                 borderWidth: 2,
-                borderColor: tot === 0 ? C.line : bg,
+                borderColor: tot === 0 ? C.edge : bg,
               }}
             >
-              <T style={{ color: fg, fontWeight: '700', fontSize: 12, lineHeight: 16 }}>{tot ? `${mark}${ok}/${tot}` : '–'}</T>
+              <T style={{ color: fg, fontWeight: '700', fontSize: 13, lineHeight: 17 }}>{tot ? `${mark}${ok}/${tot}` : '–'}</T>
             </View>
           </View>
         );

@@ -36,6 +36,8 @@ export function SlotCard({
   viewerId,
   canConfirm,
   big,
+  hero,
+  eyebrow,
   onChanged,
 }: {
   slot: SlotView;
@@ -45,12 +47,16 @@ export function SlotCard({
   viewerId: string;
   canConfirm: boolean;
   big?: boolean;
+  /** The single "next dose" card at the top of Today: larger type and a heavier edge. */
+  hero?: boolean;
+  /** A short line above the time, e.g. "Due now" or "Next · in 2 hr". */
+  eyebrow?: string;
   onChanged: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const b = BADGE[slot.status];
-  const border = { taken: C.done, due: C.due, missed: C.missed, later: C.line }[slot.status];
+  const border = { taken: C.done, due: C.due, missed: C.missed, later: C.edge }[slot.status];
   const zone = viewerTz !== patientTz ? ` (${zoneName(patientTz)})` : '';
   const label = `${slotName(slot.minutes)} · ${formatClock(slot.minutes)}`;
 
@@ -72,12 +78,27 @@ export function SlotCard({
 
   return (
     <View
-      style={{ backgroundColor: C.surface, borderWidth: 2, borderColor: border, borderRadius: 20, padding: 16, marginBottom: 14 }}
-      accessibilityLabel={`${label}${zone}, ${b.text.replace(/^[✓●!] /, '')}`}
+      style={{
+        backgroundColor: C.surface,
+        borderWidth: hero ? 3 : 2,
+        borderColor: hero && slot.status === 'later' ? C.primary : border,
+        borderRadius: 20,
+        padding: hero ? 20 : 16,
+        marginBottom: 14,
+      }}
+      accessibilityLabel={`${eyebrow ? eyebrow + ': ' : ''}${label}${zone}, ${b.text.replace(/^[✓●!] /, '')}`}
     >
+      {eyebrow ? (
+        <T style={{ fontSize: 15, fontWeight: '800', letterSpacing: 0.6, textTransform: 'uppercase', color: C.primary, marginBottom: 2 }}>
+          {eyebrow}
+        </T>
+      ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <View style={{ flex: 1 }}>
-          <T variant="h2" style={{ marginTop: 0, marginBottom: 0, fontSize: big ? 22 : 19 }}>
+          <T
+            variant="h2"
+            style={{ marginTop: 0, marginBottom: 0, fontSize: hero ? 30 : big ? 24 : 21, lineHeight: hero ? 36 : big ? 30 : 27 }}
+          >
             {label}
           </T>
           {zone ? <T variant="small">{zone.trim()}</T> : null}
@@ -101,7 +122,7 @@ export function SlotCard({
                 height: 30,
                 borderRadius: 15,
                 borderWidth: 3,
-                borderColor: event ? C.done : C.line,
+                borderColor: event ? C.done : C.edge,
                 backgroundColor: event ? C.done : 'transparent',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -110,7 +131,7 @@ export function SlotCard({
               {event ? <T style={{ color: '#fff', fontWeight: '700', fontSize: 15, lineHeight: 18 }}>✓</T> : null}
             </View>
             <View style={{ flex: 1 }}>
-              <T style={{ fontWeight: '700', fontSize: big ? 18 : 17 }}>{med.name}</T>
+              <T style={{ fontWeight: '700', fontSize: hero ? 22 : big ? 20 : 19 }}>{med.name}</T>
               <T variant="small">
                 {[med.strength, unitsText(med.units_per_dose), med.instructions].filter(Boolean).join(' · ')}
               </T>
@@ -134,7 +155,7 @@ export function SlotCard({
 
       {canConfirm && pending > 0 ? (
         <Button
-          big={big}
+          big={big || hero}
           busy={busy}
           title={pending === slot.meds.length ? `I took my ${slotName(slot.minutes).toLowerCase()} medicines` : `Confirm the other ${pending}`}
           onPress={() => run(() => confirmSlot(patientId, slot))}

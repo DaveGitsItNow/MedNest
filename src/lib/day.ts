@@ -156,6 +156,15 @@ export function daySummary(slots: SlotView[]) {
   };
 }
 
+/**
+ * The one dose time Today puts at the top: the time due now if there is one,
+ * otherwise the next one later today. Earlier unconfirmed times stay in the
+ * list below (they may have been taken and just not confirmed).
+ */
+export function nextSlot(slots: SlotView[]): SlotView | null {
+  return slots.find((s) => s.status === 'due') ?? slots.find((s) => s.status === 'later') ?? null;
+}
+
 /** "New York" from "America/New_York". */
 export function zoneCity(tz: string) {
   return (tz.split('/').pop() ?? tz).replace(/_/g, ' ');

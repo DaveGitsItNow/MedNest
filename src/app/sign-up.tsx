@@ -28,7 +28,7 @@ function RoleCard({ role, on, onPress }: { role: Role; on: boolean; onPress: () 
       onPress={onPress}
       style={{
         borderWidth: 2,
-        borderColor: on ? C.primary : C.line,
+        borderColor: on ? C.primary : C.edge,
         backgroundColor: on ? '#EEF2FC' : C.surface,
         borderRadius: 16,
         padding: 14,

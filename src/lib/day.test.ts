@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildDay, scheduledOn, zoneCity, zoneName } from './day.ts';
+import { buildDay, nextSlot, scheduledOn, zoneCity, zoneName, type SlotView } from './day.ts';
 import type { DoseEvent, MedicationVersion } from './types.ts';
 
 const tz = 'America/New_York';
@@ -104,4 +104,14 @@ test('a confirmed dose stays visible if the time is changed afterwards', () => {
   const day = buildDay('2026-11-29', versions, [ev({ scheduled_date: '2026-11-29', recorded_at: '2026-11-29T12:50:00Z' })], patient, now);
   assert.deepEqual(day.map((s) => [s.time, s.status]), [['08:00:00', 'taken'], ['20:00:00', 'later']]);
   assert.equal(day[0].meds[0].med.name, 'Testamol');
+});
+
+test('next dose: the one due now, else the next one later, never an earlier missed one', () => {
+  const at = (minutes: number, status: SlotView['status']): SlotView => ({
+    date: '2026-12-04', time: '', minutes, status, meds: [], takenAt: null, recordedBy: null, recordedByName: null,
+  });
+  assert.equal(nextSlot([at(480, 'missed'), at(780, 'due'), at(1260, 'later')])?.minutes, 780);
+  assert.equal(nextSlot([at(480, 'missed'), at(780, 'taken'), at(1260, 'later')])?.minutes, 1260);
+  assert.equal(nextSlot([at(480, 'taken'), at(1260, 'taken')]), null);
+  assert.equal(nextSlot([]), null);
 });

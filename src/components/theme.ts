@@ -1,16 +1,18 @@
 import { Platform } from 'react-native';
 
-// iPhone-style palette (system grouped background, hairline separators), with
-// MedNest blue as the tint. Status colors are darkened for contrast on white.
+// iPhone-style palette with stronger contrast than the iOS defaults: secondary
+// text is near-black grey (about 9:1 on white), cards and fields have visible
+// edges, and the page behind cards is a shade darker so sections stand apart.
 export const C = {
   page: '#E9EEF8',
-  bg: '#F2F2F7',
+  bg: '#ECECF1',
   surface: '#FFFFFF',
-  ink: '#1C1C1E',
-  muted: '#5E5E63',
-  faint: '#8E8E93',
-  line: '#E3E3E8',
-  hairline: '#C6C6C8',
+  ink: '#111113',
+  muted: '#3F3F45',
+  faint: '#5F5F66',
+  line: '#D6D6DD',
+  edge: '#BDBDC6',
+  hairline: '#B4B4BC',
   primary: '#163FA0',
   primaryTint: 'rgba(22, 63, 160, 0.10)',
   onPrimary: '#FFFFFF',

@@ -60,6 +60,15 @@ export function slotName(min: number): string {
   return 'Bedtime';
 }
 
+/** "in 45 min", "in 2 hr", "in 2 hr 15 min" from now (minutes after midnight) to a later time. */
+export function untilText(nowMin: number, atMin: number): string {
+  const d = Math.max(0, Math.round(atMin - nowMin));
+  if (d < 60) return d <= 1 ? 'in a minute' : `in ${d} min`;
+  const h = Math.floor(d / 60);
+  const m = d % 60;
+  return m ? `in ${h} hr ${m} min` : `in ${h} hr`;
+}
+
 /** Parses "8:30", "08:30", "8:30 pm", "20:30". Returns minutes or null. */
 export function parseClock(input: string): number | null {
   const s = input.trim().toLowerCase().replace(/\./g, '');

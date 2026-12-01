@@ -157,7 +157,7 @@ export function Button({
             (kind === 'secondary' || kind === 'quiet') && { color: C.primary },
             kind === 'quiet' && { fontWeight: '400' },
             kind === 'danger' && { color: C.missed },
-            big && { fontSize: 18 },
+            big && { fontSize: 20 },
           ]}
         >
           {title}
@@ -176,7 +176,7 @@ export function Field({
     <View style={{ marginTop: 14 }}>
       <T variant="label">{label}</T>
       <TextInput
-        placeholderTextColor="#8A96AD"
+        placeholderTextColor={C.faint}
         accessibilityLabel={label}
         {...props}
         style={[s.input, props.style as TextStyle]}
@@ -240,8 +240,8 @@ export function Badge({ kind, text }: { kind: 'taken' | 'due' | 'missed' | 'late
   const bg = { taken: C.done, due: C.due, missed: C.missed, later: 'transparent', info: C.primary }[kind];
   const fg = { taken: '#fff', due: C.ink, missed: '#fff', later: C.muted, info: '#fff' }[kind];
   return (
-    <View style={[s.badge, { backgroundColor: bg }, kind === 'later' && { borderWidth: 2, borderColor: C.line }]}>
-      <Text style={{ color: fg, fontWeight: '700', fontSize: 13 }}>{text}</Text>
+    <View style={[s.badge, { backgroundColor: bg }, kind === 'later' && { borderWidth: 2, borderColor: C.edge }]}>
+      <Text style={{ color: fg, fontWeight: '700', fontSize: 15 }}>{text}</Text>
     </View>
   );
 }
@@ -384,49 +384,49 @@ function BottomNav() {
 }
 
 const s = StyleSheet.create({
-  text: { color: C.ink, fontFamily: F.body, fontSize: 17, lineHeight: 23, letterSpacing: -0.2 },
-  title: { fontFamily: F.head, fontSize: 32, lineHeight: 39, fontWeight: '700', letterSpacing: 0.2 },
-  h2: { fontFamily: F.head, fontSize: 21, lineHeight: 26, fontWeight: '700', marginTop: 22, marginBottom: 8 },
+  text: { color: C.ink, fontFamily: F.body, fontSize: 19, lineHeight: 26, letterSpacing: -0.2 },
+  title: { fontFamily: F.head, fontSize: 34, lineHeight: 41, fontWeight: '700', letterSpacing: 0.2 },
+  h2: { fontFamily: F.head, fontSize: 23, lineHeight: 29, fontWeight: '700', marginTop: 26, marginBottom: 10, color: C.ink },
   body: {},
-  small: { fontSize: 15, lineHeight: 20, color: C.muted, letterSpacing: -0.1 },
+  small: { fontSize: 17, lineHeight: 23, color: C.muted, letterSpacing: -0.1 },
   muted: { color: C.muted },
-  label: { fontWeight: '600', fontSize: 15, marginBottom: 6, color: C.muted },
+  label: { fontWeight: '700', fontSize: 17, marginBottom: 6, color: C.ink },
   screen: { flex: 1, backgroundColor: C.bg },
   scroll: { flexGrow: 1, alignItems: 'center', paddingBottom: 32 },
   inner: { width: '100%', maxWidth: MAX_WIDTH, paddingHorizontal: 16, paddingTop: 8, alignSelf: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', marginTop: 4, marginBottom: 6, gap: 12 },
   back: { paddingVertical: 8, alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
-  card: { backgroundColor: C.surface, borderRadius: 14, padding: 16, marginBottom: 12 },
+  card: { backgroundColor: C.surface, borderRadius: 14, padding: 16, marginBottom: 14, borderWidth: 1, borderColor: C.edge },
   btn: {
     backgroundColor: C.primary,
     borderRadius: 12,
-    minHeight: 50,
+    minHeight: 54,
     paddingHorizontal: 18,
     paddingVertical: 12,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 10,
   },
-  btnSecondary: { backgroundColor: C.primaryTint },
-  btnDanger: { backgroundColor: C.missedTint },
+  btnSecondary: { backgroundColor: C.primaryTint, borderWidth: 1.5, borderColor: C.primary },
+  btnDanger: { backgroundColor: C.missedTint, borderWidth: 1.5, borderColor: C.missed },
   btnQuiet: { backgroundColor: 'transparent', minHeight: 44, marginTop: 4 },
-  btnBig: { minHeight: 58, borderRadius: 14 },
-  btnText: { color: C.onPrimary, fontWeight: '600', fontSize: 17, fontFamily: F.body, textAlign: 'center' },
+  btnBig: { minHeight: 62, borderRadius: 14 },
+  btnText: { color: C.onPrimary, fontWeight: '600', fontSize: 19, fontFamily: F.body, textAlign: 'center' },
   input: {
     backgroundColor: C.surface,
-    borderWidth: 1,
-    borderColor: C.line,
+    borderWidth: 1.5,
+    borderColor: C.edge,
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    fontSize: 17,
+    fontSize: 19,
     color: C.ink,
     fontFamily: F.body,
-    minHeight: 50,
+    minHeight: 54,
   },
   chip: {
-    borderWidth: 1,
-    borderColor: C.line,
+    borderWidth: 1.5,
+    borderColor: C.edge,
     backgroundColor: C.surface,
     borderRadius: 999,
     paddingHorizontal: 14,
@@ -435,19 +435,21 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   chipOn: { backgroundColor: C.primary, borderColor: C.primary },
-  chipText: { fontWeight: '600', color: C.ink, fontSize: 15, fontFamily: F.body },
+  chipText: { fontWeight: '600', color: C.ink, fontSize: 17, fontFamily: F.body },
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     backgroundColor: C.surface,
     borderRadius: 12,
+    borderWidth: 1,
+    borderColor: C.edge,
     paddingHorizontal: 14,
     paddingVertical: 10,
     marginTop: 8,
     minHeight: 56,
   },
-  sw: { width: 51, height: 31, borderRadius: 16, backgroundColor: '#E9E9EB', padding: 2 },
+  sw: { width: 51, height: 31, borderRadius: 16, backgroundColor: '#C4C4CC', padding: 2 },
   knob: {
     width: 27,
     height: 27,
@@ -459,7 +461,7 @@ const s = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
   },
   badge: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2, alignSelf: 'flex-start' },
-  notice: { borderLeftWidth: 4, borderRadius: 12, padding: 12, marginVertical: 8 },
+  notice: { borderWidth: 1, borderLeftWidth: 5, borderRadius: 12, padding: 12, marginVertical: 8 },
   banner: {
     position: 'absolute',
     top: 8,
@@ -480,7 +482,7 @@ const s = StyleSheet.create({
   nav: { backgroundColor: 'rgba(249, 249, 249, 0.96)', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.hairline },
   navInner: { flexDirection: 'row', maxWidth: MAX_WIDTH, width: '100%', alignSelf: 'center', paddingTop: 6 },
   navBtn: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  navText: { fontWeight: '500', color: C.faint, fontSize: 11, fontFamily: F.body },
+  navText: { fontWeight: '600', color: C.faint, fontSize: 12, fontFamily: F.body },
   navBadge: {
     position: 'absolute',
     top: -4,

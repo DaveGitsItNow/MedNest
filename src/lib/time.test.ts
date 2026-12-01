@@ -1,17 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  addDays,
-  daysOfSupply,
-  existedAt,
-  formatClock,
-  needsMeridiem,
-  parseClock,
-  slotName,
-  slotStatus,
-  timeToMinutes,
-  zonedNow,
-} from './time.ts';
+import { addDays, daysOfSupply, existedAt, formatClock, needsMeridiem, parseClock, slotName, slotStatus, timeToMinutes, untilText, zonedNow } from './time.ts';
 
 test('zonedNow uses the patient time zone, not the device', () => {
   const at = new Date('2026-11-30T02:30:00Z'); // 9:30 PM Nov 29 in New York, 6:30 PM in LA
@@ -83,4 +72,11 @@ test('ambiguous times ask for AM or PM', () => {
   assert.equal(needsMeridiem('1:23 am'), false);
   assert.equal(needsMeridiem('13:15'), false);
   assert.equal(needsMeridiem('0:30'), false);
+});
+
+test('time until the next dose reads naturally', () => {
+  assert.equal(untilText(480, 525), 'in 45 min');
+  assert.equal(untilText(480, 600), 'in 2 hr');
+  assert.equal(untilText(480, 615), 'in 2 hr 15 min');
+  assert.equal(untilText(480, 481), 'in a minute');
 });
