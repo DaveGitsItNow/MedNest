@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 
 import { ChangeList } from '@/components/Changes';
 import { InteractionCheck } from '@/components/InteractionCheck';
@@ -70,10 +70,18 @@ export default function Medicines() {
           <Card key={m.id}>{body}</Card>
         );
       })}
+      {canManage && Platform.OS === 'web' ? (
+        <Button
+          title={own ? 'Scan a label' : `Scan a label for ${patient?.display_name ?? 'them'}`}
+          big
+          onPress={() => router.push({ pathname: '/scan', params: own ? {} : { patient: patientId } })}
+        />
+      ) : null}
       {canManage ? (
         <Button
           title={own ? 'Add a medicine' : `Add a medicine for ${patient?.display_name ?? 'them'}`}
-          big
+          kind={Platform.OS === 'web' ? 'secondary' : 'primary'}
+          big={Platform.OS !== 'web'}
           onPress={() => router.push({ pathname: '/medicine', params: { patient: patientId } })}
         />
       ) : null}

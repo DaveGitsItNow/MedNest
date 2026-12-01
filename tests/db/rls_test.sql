@@ -354,3 +354,15 @@ reset role;
 select t_eq((select count(*) from interaction_checks where patient_id = :tom and status = 'pending' and source = 'test-source'
               and not medicines ? 'Checkamol'), 1, 'once a source is connected, any change (even by family) queues a fresh check of the current list');
 delete from app_config where key = 'interaction_source';
+
+-- Scan/typing measurements: anonymous, insert-only --------------------------------
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+insert into entry_metrics (method, outcome, kind, device, ocr_ms, total_ms, confidence, name_read, name_result)
+  values ('scan', 'test_only', 'prescription', 'iphone', 4200, 31000, 88, 'found', 'kept');
+select t_fails('select * from entry_metrics');
+select t_fails($$insert into entry_metrics (method, outcome, name_read) values ('scan', 'saved', 'guessed')$$);
+set role anon;
+select t_fails($$insert into entry_metrics (method, outcome) values ('manual', 'saved')$$);
+reset role;
+select t_eq((select count(*) from entry_metrics), 1, 'scan measurements are stored without any medicine text, and unreadable from the app');

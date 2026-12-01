@@ -8,3 +8,4 @@ push_deliveries
 pilot_feedback
 push_subscriptions
 interaction_checks
+entry_metrics

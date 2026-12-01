@@ -4,6 +4,25 @@
 import { chromium } from 'playwright';
 import { SITE, OUT, log, result, save, zoned, clock, runTag, sleep } from './common.mjs';
 
+// Fictional-patient labels for the scanning test (real medicine names, made-up people).
+const RX_LABEL = `<div id="label" style="width:900px;padding:28px;font-family:Arial;border:3px solid #222;color:#111;background:#fff">
+<div style="font-size:30px;font-weight:bold">SUNNYSIDE PHARMACY</div>
+<div style="font-size:20px">1200 Bay St, Tampa FL 33602 · (813) 555-0142</div>
+<div style="font-size:22px;margin-top:10px">RX# 6043921 &nbsp; DATE: 11/20/2026</div>
+<div style="font-size:26px;margin-top:6px">JOHN SAMPLE</div>
+<div style="font-size:34px;font-weight:bold;margin-top:10px">TAKE 1 TABLET BY MOUTH ONCE DAILY</div>
+<div style="font-size:34px;font-weight:bold">IN THE MORNING</div>
+<div style="font-size:30px;font-weight:bold;margin-top:12px">LISINOPRIL 10 MG TABLET</div>
+<div style="font-size:22px;margin-top:6px">QTY: 30 &nbsp; REFILLS: 3 &nbsp; DR. A. PATEL</div></div>`;
+const SUPPLEMENT_LABEL = `<div id="label" style="width:700px;padding:30px;font-family:Georgia,serif;text-align:center;color:#1a1a1a;border:2px solid #b8860b;background:#fff">
+<div style="font-size:24px;letter-spacing:3px">NATURE'S HARVEST</div>
+<div style="font-size:64px;font-weight:bold;margin:10px 0">Vitamin D3</div>
+<div style="font-size:30px">25 mcg (1,000 IU)</div>
+<div style="font-size:24px;margin-top:8px">Supports bone &amp; immune health*</div>
+<div style="font-size:26px;margin-top:12px;font-weight:bold">90 Softgels</div>
+<div style="font-size:20px;margin-top:14px;text-align:left">Suggested use: Take 1 softgel daily with a meal.</div></div>`;
+
+
 const tag = runTag();
 const PASSWORD = `Test-${tag}-pw!`;
 const tom = { name: 'Tom', email: `tom.e2e.${tag}@example.com`, tz: 'America/Los_Angeles' };
@@ -253,6 +272,41 @@ try {
     await B.getByText('Connect with a family member').waitFor({ timeout: 15000 });
     await snap(B, 'caregiver-after-removal');
   });
+
+  for (const [file, label, expect] of [
+    ['rx', RX_LABEL, { name: 'Lisinopril', strength: '10 mg', units: '1' }],
+    ['supplement', SUPPLEMENT_LABEL, { name: 'Vitamin D3', strength: '25 mcg (1,000 IU)', units: '1' }],
+  ]) {
+    await step(`Scan a ${file} label on the device; check it; nothing saved`, async () => {
+      // Render a fictional label and photograph it, as a phone would.
+      const shot = await A.context().newPage();
+      await shot.setViewportSize({ width: 1100, height: 900 });
+      await shot.setContent(label);
+      const png = await shot.locator('#label').screenshot();
+      await shot.close();
+      await A.getByRole('tab', { name: 'Medicines' }).click();
+      await A.getByRole('button', { name: 'Scan a label' }).click();
+      const t0 = Date.now();
+      await A.locator('[data-testid="scan-library"]').setInputFiles({ name: 'label.png', mimeType: 'image/png', buffer: png });
+      const nameField = A.getByLabel('Medicine name').filter({ visible: true });
+      await nameField.waitFor({ timeout: 90000 });
+      const got = {
+        name: await nameField.inputValue(),
+        strength: await A.getByLabel('Strength (optional)').filter({ visible: true }).inputValue(),
+        units: await A.getByLabel('How many at each dose').filter({ visible: true }).inputValue(),
+      };
+      const secs = ((Date.now() - t0) / 1000).toFixed(1);
+      if (got.name !== expect.name || got.strength !== expect.strength || got.units !== expect.units) {
+        throw new Error(`read ${JSON.stringify(got)}, expected ${JSON.stringify(expect)}`);
+      }
+      await A.getByText(/Read from the label/).filter({ visible: true }).first().waitFor();
+      await snap(A, `scan-${file}-review`);
+      await A.getByRole('button', { name: /Just testing the scan/ }).click();
+      await A.getByText('Thanks, nothing was saved').filter({ visible: true }).first().waitFor();
+      await A.getByRole('button', { name: 'Back to medicines' }).click();
+      return `read "${got.name}", "${got.strength}", ${got.units} per dose in ${secs}s (includes first-time download)`;
+    });
+  }
 } catch {
   // failure already recorded
 } finally {

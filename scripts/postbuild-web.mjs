@@ -43,3 +43,34 @@ copyFileSync(indexPath, `${dist}/404.html`);
 writeFileSync(`${dist}/.nojekyll`, '');
 writeFileSync(`${dist}/version.json`, JSON.stringify({ commit, builtAt: new Date().toISOString() }));
 console.log('Web build finished for base', base || '/');
+
+// On-device label reader (Tesseract), served with the app so scanning needs no
+// third-party CDN and photos never leave the phone. The build fails if a piece is missing.
+{
+  const { cpSync, existsSync, mkdirSync, readdirSync, statSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const out = `${dist}/ocr`;
+  mkdirSync(`${out}/core`, { recursive: true });
+  mkdirSync(`${out}/lang`, { recursive: true });
+  const need = (p) => {
+    if (!existsSync(p)) throw new Error(`Label reader file missing: ${p}`);
+    return p;
+  };
+  cpSync(need('node_modules/tesseract.js/dist/tesseract.min.js'), `${out}/tesseract.min.js`);
+  cpSync(need('node_modules/tesseract.js/dist/worker.min.js'), `${out}/worker.min.js`);
+  const coreDir = ['node_modules/tesseract.js/node_modules/tesseract.js-core', 'node_modules/tesseract.js-core'].find(existsSync);
+  if (!coreDir) throw new Error('Label reader core (tesseract.js-core) missing');
+  const cores = readdirSync(coreDir).filter((f) => /^tesseract-core.*\.(js|wasm)$/.test(f));
+  if (!cores.some((f) => f.endsWith('.wasm'))) throw new Error('Label reader core has no .wasm files');
+  for (const f of cores) cpSync(join(coreDir, f), `${out}/core/${f}`);
+  const find = (dir) =>
+    readdirSync(dir).flatMap((f) => {
+      const p = join(dir, f);
+      return statSync(p).isDirectory() ? find(p) : f === 'eng.traineddata.gz' ? [p] : [];
+    });
+  const langs = find(need('node_modules/@tesseract.js-data/eng'));
+  const lang = langs.find((p) => p.includes('best_int')) ?? langs[0];
+  if (!lang) throw new Error('English OCR data (eng.traineddata.gz) missing');
+  cpSync(lang, `${out}/lang/eng.traineddata.gz`);
+  console.log(`label reader: ${cores.length} core files, language data from ${lang}`);
+}

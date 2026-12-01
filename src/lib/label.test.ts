@@ -1,0 +1,91 @@
+// Fixtures are real Tesseract output from rendered labels: clean, phone-photo-like
+// (slight blur, tilt, noise, then the app's preprocessing) and poor (heavy blur).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { compareToReading, linesFromTsv, readLabel } from './label.ts';
+
+const read = (f: string) => readLabel(linesFromTsv(readFileSync(new URL(`./fixtures/${f}.tsv`, import.meta.url), 'utf8')));
+
+test('pharmacy label, clean', () => {
+  const r = read('rx1-clean');
+  assert.equal(r.kind, 'prescription');
+  assert.equal(r.name.value, 'Lisinopril');
+  assert.equal(r.name.status, 'found');
+  assert.equal(r.strength.value, '10 mg');
+  assert.equal(r.directions.value, 'Take 1 tablet by mouth once daily in the morning');
+  assert.equal(r.unitsPerDose.value, 1);
+  assert.equal(r.timesPerDay.value, 1);
+  assert.deepEqual(r.doseTimes.value, ['08:00:00']);
+  assert.equal(r.doseTimes.status, 'check'); // a suggestion, never final
+  assert.equal(r.quantity.value, 30);
+});
+
+test('pharmacy label, blurry photo: still reads, flags what is unclear', () => {
+  const r = read('rx1-blurry');
+  assert.equal(r.name.value, 'Lisinopril');
+  assert.equal(r.strength.value, '10 mg');
+  assert.equal(r.timesPerDay.value, 1);
+  assert.ok(r.directions.value?.toLowerCase().startsWith('take 1 tablet by mouth once'));
+});
+
+test('mixed-case pharmacy label with salt name', () => {
+  const r = read('rx2-photo');
+  assert.equal(r.name.value, 'Metformin HCl');
+  assert.equal(r.strength.value, '500 mg');
+  assert.equal(r.timesPerDay.value, 2);
+  assert.deepEqual(r.doseTimes.value, ['08:00:00', '20:00:00']);
+  assert.equal(r.quantity.value, 60);
+  assert.match(r.directions.value ?? '', /with meals/);
+});
+
+test('supplement: name above the strength, count on the front', () => {
+  const r = read('supp1-photo');
+  assert.equal(r.kind, 'supplement');
+  assert.equal(r.name.value, 'Vitamin D3');
+  assert.equal(r.strength.value, '25 mcg (1,000 IU)');
+  assert.equal(r.unitsPerDose.value, 1);
+  assert.equal(r.timesPerDay.value, 1);
+  assert.equal(r.quantity.value, 90);
+});
+
+test('supplement with bedtime directions', () => {
+  const r = read('supp2-photo');
+  assert.equal(r.name.value, 'Magnesium Glycinate');
+  assert.equal(r.strength.value, '400 mg');
+  assert.equal(r.unitsPerDose.value, 2);
+  assert.deepEqual(r.doseTimes.value, ['21:00:00']);
+  assert.equal(r.quantity.value, 120);
+});
+
+test('poor photo: reads what it can, flags the rest instead of guessing', () => {
+  const r = read('supp2-poor');
+  assert.equal(r.name.value, 'Magnesium Glycinate');
+  assert.notEqual(r.strength.status, 'found');
+  assert.equal(r.unitsPerDose.status, 'missing');
+  assert.equal(r.timesPerDay.status, 'missing');
+});
+
+test('practice label', () => {
+  const r = read('practice-photo');
+  assert.equal(r.name.value, 'Testamol');
+  assert.equal(r.strength.value, '20 mg');
+  assert.equal(r.timesPerDay.value, 2);
+});
+
+test('directions phrases', () => {
+  const lines = (t: string) => t.split('\n').map((text) => ({ text, conf: 95, height: 20 }));
+  assert.equal(readLabel(lines('Ibuprofen 200 mg\nTake 2 tablets every 6 hours as needed for pain')).timesPerDay.status, 'missing');
+  assert.ok(readLabel(lines('Ibuprofen 200 mg\nTake 2 tablets every 6 hours as needed for pain')).asNeeded);
+  assert.ok(readLabel(lines('Alendronate 70 mg\nTake 1 tablet once a week')).notDaily);
+  assert.equal(readLabel(lines('Amoxicillin 500 mg\nTake one capsule three times daily')).unitsPerDose.value, 1);
+  assert.equal(readLabel(lines('Amoxicillin 500 mg\nTake one capsule three times daily')).timesPerDay.value, 3);
+  assert.equal(readLabel(lines('Nothing useful here')).name.status, 'check');
+  assert.equal(readLabel([]).name.status, 'missing');
+});
+
+test('accuracy measure: which fields people kept or corrected', () => {
+  const r = read('rx1-clean');
+  const c = compareToReading(r, { name: 'Lisinopril', strength: '20 mg', instructions: r.directions.value!, unitsPerDose: 1, doseTimes: ['08:00:00'] });
+  assert.deepEqual(c, { name: 'kept', strength: 'corrected', directions: 'kept', units: 'kept', times: 'kept' });
+});
