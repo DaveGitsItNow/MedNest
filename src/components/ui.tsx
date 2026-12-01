@@ -226,6 +226,7 @@ export function Toggle({
   return (
     <Pressable
       accessibilityRole="switch"
+      accessibilityLabel={sub ? `${label}. ${sub}` : label}
       accessibilityState={{ checked: value, disabled }}
       disabled={disabled}
       onPress={() => onChange(!value)}

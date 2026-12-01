@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write  # only to publish screenshots to the e2e-screens branch
 
 concurrency:
   group: e2e
@@ -55,6 +55,25 @@ jobs:
           name: e2e-results
           path: e2e-output/
           retention-days: 30
+      - name: Publish screenshots to the e2e-screens branch (for review)
+        if: always()
+        continue-on-error: true
+        run: |
+          ls e2e-output/*.png >/dev/null 2>&1 || exit 0
+          git config --global user.name "MedNest E2E"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch -q --depth=1 origin e2e-screens; then
+            git worktree add -q /tmp/screens FETCH_HEAD
+            git -C /tmp/screens checkout -q -B e2e-screens
+          else
+            git worktree add -q --orphan -b e2e-screens /tmp/screens
+          fi
+          git -C /tmp/screens rm -rq --ignore-unmatch -- . || true
+          cp e2e-output/*.png e2e-output/*.json /tmp/screens/ 2>/dev/null || true
+          echo "$EXPECTED_COMMIT" > /tmp/screens/COMMIT
+          git -C /tmp/screens add -A
+          git -C /tmp/screens commit -qm "E2E screens for ${EXPECTED_COMMIT::7}" || exit 0
+          git -C /tmp/screens push -q origin e2e-screens
       - name: Fail if any check failed
         run: |
           ls e2e-output/*.json >/dev/null 2>&1 || { echo "::error::No results were written"; exit 1; }

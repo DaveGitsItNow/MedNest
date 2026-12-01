@@ -27,6 +27,9 @@ const tag = runTag();
 const PASSWORD = `Test-${tag}-pw!`;
 const tom = { name: 'Tom', email: `tom.e2e.${tag}@example.com`, tz: 'America/Los_Angeles' };
 const dave = { name: 'Dave', email: `dave.e2e.${tag}@example.com`, tz: 'America/New_York' };
+const tess = { name: 'Tess', email: `tess.e2e.${tag}@example.com`, tz: 'America/Chicago' };
+let tessCreated = false;
+let tessDeleted = false;
 
 const browser = await chromium.launch();
 const mk = async (p) => {
@@ -40,6 +43,7 @@ const mk = async (p) => {
 };
 const A = await mk(tom);
 const B = await mk(dave);
+let C = null; // the study tester, opened later
 let shot = 0;
 const snap = async (page, name) => page.screenshot({ path: `${OUT}${String(++shot).padStart(2, '0')}-${name}.png`, fullPage: true });
 
@@ -178,6 +182,8 @@ try {
   let t0 = 0;
   await step('Patient confirms with one tap; caregiver sees it live', async () => {
     await A.getByRole('tab', { name: 'Today' }).click();
+    await A.getByRole('button', { name: /I took my .* medicines/ }).waitFor();
+    await snap(A, 'patient-today-next-dose');
     t0 = Date.now();
     await A.getByRole('button', { name: /I took my .* medicines/ }).click();
     await A.getByText(/Confirmed at/).waitFor();
@@ -313,7 +319,7 @@ try {
 
   // Study mode: only someone who opens the study link sees it. Anonymous
   // answers carry an E2E code, which the results report leaves out.
-  const C = await mk({ name: 'Tester', tz: 'America/Chicago' });
+  C = await mk(tess);
   const studyCode = `E2E-${tag}`.toUpperCase().slice(0, 20);
   await step('Study link: the grouping question is needed, then answers are sent anonymously', async () => {
     await C.goto(`${SITE}/start?p=${studyCode}`);
@@ -342,6 +348,26 @@ try {
     await C.getByText('Thank you. That really helps.').filter({ visible: true }).first().waitFor();
   });
 
+  await step('Study tester signs up and gets the study task card', async () => {
+    await signUp(C, tess, 'patient');
+    tessCreated = true;
+    await C.getByText(/Your tasks · 1 of 8 done/).filter({ visible: true }).first().waitFor();
+    await C.getByRole('switch', { name: /testing on my own/ }).filter({ visible: true }).click();
+    await C.getByText(/Your tasks · 1 of 7 done/).filter({ visible: true }).first().waitFor();
+    await snap(C, 'study-tasks');
+    return 'the before-survey is ticked; testing on my own drops the family step';
+  });
+
+  await step('Finish: the tester can delete their account and everything in it', async () => {
+    await C.goto(`${SITE}/study-end`);
+    await C.getByText('What would you like to do now?').filter({ visible: true }).first().waitFor();
+    await snap(C, 'study-end');
+    await C.getByRole('button', { name: 'Delete my account', exact: true }).filter({ visible: true }).click();
+    await C.getByRole('button', { name: 'Yes, delete my account and all my data' }).filter({ visible: true }).click();
+    await C.getByText('Your account was deleted').filter({ visible: true }).first().waitFor();
+    tessDeleted = true;
+  });
+
   await step('Everyone else sees the regular app (no study screens)', async () => {
     await A.goto(`${SITE}/settings`);
     await A.getByRole('button', { name: 'Delete my account' }).filter({ visible: true }).first().waitFor();
@@ -352,7 +378,9 @@ try {
 } catch {
   // failure already recorded
 } finally {
-  for (const [page, who] of [[A, 'Tom'], [B, 'Dave']]) {
+  const left = [[A, 'Tom'], [B, 'Dave']];
+  if (C && tessCreated && !tessDeleted) left.push([C, 'Tess']);
+  for (const [page, who] of left) {
     try {
       await page.goto(`${SITE}/settings`);
       await page.getByRole('button', { name: 'Delete my account' }).click();
