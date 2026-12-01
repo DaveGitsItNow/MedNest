@@ -4,6 +4,8 @@ import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 
 import { getDeviceNotifyState } from '@/lib/notifications';
+import { useStudy } from '@/lib/useStudy';
+import { StudyTasks } from './StudyTasks';
 import { C } from './theme';
 import { Card, T } from './ui';
 
@@ -42,6 +44,7 @@ export function GetStarted({ role, hasMedicines, hasFamily }: { role: 'patient' 
   const [hidden, setHidden] = useState(() => flag(KEY_DONE));
   const [alertsOn, setAlertsOn] = useState(false);
   const [tested, setTested] = useState(() => flag(KEY_TEST));
+  const study = useStudy();
 
   useEffect(() => {
     getDeviceNotifyState().then((s) => setAlertsOn(s.pushReady));
@@ -67,6 +70,8 @@ export function GetStarted({ role, hasMedicines, hasFamily }: { role: 'patient' 
           { title: 'Send yourself a test alert', sub: 'Check it arrives within a minute', done: tested, go: () => router.push('/settings') },
         ];
   const left = steps.filter((s) => !s.done).length;
+  // Testers who came through the study link get the study checklist instead.
+  if (study) return <StudyTasks study={study} role={role} hasFamily={hasFamily} testSent={tested} />;
   if (hidden || left === 0) return null;
 
   return (

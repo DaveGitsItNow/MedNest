@@ -18,6 +18,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useNotifications } from '@/lib/notifications';
 import { useSession } from '@/lib/session';
+import { useStudy } from '@/lib/useStudy';
 import { C, F, MAX_WIDTH } from './theme';
 
 export function T({
@@ -48,7 +49,12 @@ export function Screen({
   nav?: boolean;
   scroll?: boolean;
 }) {
-  const body = <View style={s.inner}>{children}</View>;
+  const body = (
+    <View style={s.inner}>
+      {children}
+      <FeedbackLink />
+    </View>
+  );
   return (
     <SafeAreaView style={s.screen} edges={['top', 'left', 'right']}>
       <Banner />
@@ -301,6 +307,27 @@ export function ConfirmButton({
   );
 }
 
+const NO_FEEDBACK_LINK = ['/feedback', '/start', '/survey', '/study-end'];
+
+/** During the study only: a way to send a note about the screen you're on. */
+function FeedbackLink() {
+  const study = useStudy();
+  const path = usePathname();
+  const router = useRouter();
+  if (!study || NO_FEEDBACK_LINK.includes(path)) return null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Send feedback about this screen"
+      onPress={() => router.push({ pathname: '/feedback', params: { from: path } })}
+      style={s.feedback}
+    >
+      <Ionicons name="chatbubble-ellipses-outline" size={22} color={C.primary} />
+      <T style={{ color: C.primary, fontWeight: '600' }}>Send feedback about this screen</T>
+    </Pressable>
+  );
+}
+
 function Banner() {
   const { banner, dismissBanner } = useNotifications();
   const router = useRouter();
@@ -496,6 +523,18 @@ const s = StyleSheet.create({
     paddingHorizontal: 4,
   },
   navBadgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
+  feedback: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 24,
+    minHeight: 48,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: C.primary,
+  },
 });
 
 /** "Updated 8:05 PM" normally; a clear warning when the data may be out of date. */

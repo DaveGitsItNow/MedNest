@@ -110,6 +110,7 @@ export default function Today() {
           ) : (
             <Notice>Nothing is scheduled today.</Notice>
           )}
+          <GetStarted role="patient" hasMedicines hasFamily={asPatient.length > 0} />
 
           {slots.length ? (
             <>
@@ -146,7 +147,6 @@ export default function Today() {
           ) : null}
           <Button title="See my last 7 days" kind="quiet" onPress={() => router.push('/history')} />
           <Button title="See activity (who changed what)" kind="quiet" onPress={() => router.push('/activity')} />
-          <GetStarted role="patient" hasMedicines hasFamily={asPatient.length > 0} />
         </>
       )}
 

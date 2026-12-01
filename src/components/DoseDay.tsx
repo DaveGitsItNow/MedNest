@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { confirmSlot, undoSlot, unitsText, zoneName, type SlotView } from '@/lib/data';
+import { setStudyFlag } from '@/lib/study';
 import { errorText } from '@/lib/supabase';
 import { formatClock, slotName } from '@/lib/time';
 import { C } from './theme';
@@ -113,7 +114,13 @@ export function SlotCard({
             accessibilityRole="checkbox"
             accessibilityState={{ checked: !!event, disabled: !canConfirm }}
             accessibilityLabel={`${med.name}${med.strength ? ', ' + med.strength : ''}, ${unitsText(med.units_per_dose)}, ${event ? 'confirmed' : 'not confirmed'}`}
-            onPress={() => run(() => (event ? undoSlot(slot, med.id) : confirmSlot(patientId, slot, med.id)))}
+            onPress={() =>
+              run(async () => {
+                if (event) return undoSlot(slot, med.id);
+                await confirmSlot(patientId, slot, med.id);
+                setStudyFlag('confirm');
+              })
+            }
             style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, minHeight: 48 }}
           >
             <View
@@ -158,7 +165,10 @@ export function SlotCard({
           big={big || hero}
           busy={busy}
           title={pending === slot.meds.length ? `I took my ${slotName(slot.minutes).toLowerCase()} medicines` : `Confirm the other ${pending}`}
-          onPress={() => run(() => confirmSlot(patientId, slot))}
+          onPress={() => run(async () => {
+            await confirmSlot(patientId, slot);
+            setStudyFlag('confirm');
+          })}
         />
       ) : null}
       {canConfirm && slot.status === 'taken' ? (

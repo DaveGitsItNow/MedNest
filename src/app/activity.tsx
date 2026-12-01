@@ -7,6 +7,7 @@ import { BackLink, Button, Card, Header, Loading, Notice, Screen, T } from '@/co
 import { buildActivity, type ActivityEntry } from '@/lib/activity';
 import { usePatientData, zoneName } from '@/lib/data';
 import { useSession } from '@/lib/session';
+import { setStudyFlag } from '@/lib/study';
 import { errorText, supabase } from '@/lib/supabase';
 import type { AuditEntry } from '@/lib/types';
 
@@ -21,6 +22,7 @@ export default function Activity() {
   const { patient, versions, people, loading, error } = usePatientData(patientId);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
   const [auditError, setAuditError] = useState<string | null>(null);
+  useEffect(() => setStudyFlag('activity'), []);
   const [limit, setLimit] = useState(40);
 
   const load = useCallback(async () => {

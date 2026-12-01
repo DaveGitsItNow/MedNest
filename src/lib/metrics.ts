@@ -2,12 +2,16 @@
 // Never includes names, label text or photos.
 import type { compareToReading, LabelReading } from './label';
 import { deviceKind } from './ocr';
+import { setStudyFlag, studyId } from './study';
 import { supabase } from './supabase';
 
 type Compare = ReturnType<typeof compareToReading>;
 
 export async function recordScan(r: LabelReading, result: Compare, outcome: 'saved' | 'test_only', ocrMs: number, totalMs: number) {
+  setStudyFlag('scan');
+  const sid = studyId();
   await supabase.from('entry_metrics').insert({
+    ...(sid ? { study_id: sid } : {}),
     method: 'scan',
     outcome,
     kind: r.kind,
@@ -29,5 +33,9 @@ export async function recordScan(r: LabelReading, result: Compare, outcome: 'sav
 }
 
 export async function recordManual(totalMs: number) {
-  await supabase.from('entry_metrics').insert({ method: 'manual', outcome: 'saved', device: deviceKind(), total_ms: Math.min(7200000, totalMs) });
+  setStudyFlag('typed');
+  const sid = studyId();
+  await supabase
+    .from('entry_metrics')
+    .insert({ ...(sid ? { study_id: sid } : {}), method: 'manual', outcome: 'saved', device: deviceKind(), total_ms: Math.min(7200000, totalMs) });
 }

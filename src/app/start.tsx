@@ -1,0 +1,57 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+
+import { Button, Card, Logo, Screen, T } from '@/components/ui';
+import { useSession } from '@/lib/session';
+import { startStudy, STUDY_END_LABEL, type StudyState } from '@/lib/study';
+
+// The study link: /start (or /start?p=P07 with a participant code). Turns on
+// study mode on this phone only, then asks the 1-minute grouping questions.
+export default function Start() {
+  const params = useLocalSearchParams<{ p?: string }>();
+  const router = useRouter();
+  const { session } = useSession();
+  const [study, setStudy] = useState<StudyState | null>(null);
+
+  useEffect(() => {
+    setStudy(startStudy(params.p));
+  }, [params.p]);
+
+  return (
+    <Screen nav={false}>
+      <Logo />
+      <T variant="title" accessibilityRole="header">
+        Thanks for testing MedNest
+      </T>
+      <T variant="muted">A family medicine checklist, from a graduate school project.</T>
+
+      <Card style={{ marginTop: 12 }}>
+        <T variant="h2" style={{ marginTop: 0 }}>
+          What you’ll do
+        </T>
+        <T>1. Answer 1 minute of questions.</T>
+        <T>2. Set up MedNest and try a short list of tasks, at your own pace.</T>
+        <T>3. Use it as you normally would, through {STUDY_END_LABEL}.</T>
+        <T>4. Answer a 3-minute survey. Then keep MedNest or delete your account.</T>
+      </Card>
+
+      <Card>
+        <T variant="h2" style={{ marginTop: 0 }}>
+          Good to know
+        </T>
+        <T>• Your answers are anonymous. They carry a code from this phone, not your name.</T>
+        <T>• Please use the same phone for the whole study.</T>
+        <T>• You can stop at any time.</T>
+        <T>• MedNest is a test app. It does not give medical advice, and interaction checks are simulated.</T>
+        {study ? (
+          <T variant="small" style={{ marginTop: 8 }}>
+            Your study code: {study.id}
+          </T>
+        ) : null}
+      </Card>
+
+      <Button title="Start: 1-minute questions" big onPress={() => router.push('/survey?stage=before')} />
+      {session ? <Button title="Skip to MedNest" kind="quiet" onPress={() => router.replace('/welcome')} /> : null}
+    </Screen>
+  );
+}

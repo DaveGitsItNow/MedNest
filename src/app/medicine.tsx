@@ -7,6 +7,7 @@ import { BackLink, Button, Card, Chip, ConfirmButton, Field, Loading, Notice, Sc
 import { useMyLinks } from '@/lib/data';
 import { compareToReading, type Field as Read } from '@/lib/label';
 import { recordManual, recordScan } from '@/lib/metrics';
+import { setStudyFlag } from '@/lib/study';
 import { clearPendingScan, peekPendingScan } from '@/lib/scanSession';
 import { useSession } from '@/lib/session';
 import { errorText, supabase } from '@/lib/supabase';
@@ -128,6 +129,7 @@ export default function MedicineForm() {
         ? await supabase.from('medications').update(row).eq('id', params.id!)
         : await supabase.from('medications').insert({ ...row, patient_id: patientId });
       if (e) throw e;
+      if (!own) setStudyFlag('family_edit');
       if (scan) {
         await recordScan(scan.reading, scanResult(), 'saved', scan.ocrMs, Date.now() - scan.startedAt).catch(() => undefined);
         clearPendingScan();

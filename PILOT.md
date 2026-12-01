@@ -1,16 +1,18 @@
 # MedNest testing round: tester guide
 
-Thank you for helping test MedNest. It takes about 40 minutes over a day or two. You'll need your own phone, and ideally a family member on theirs.
+Thank you for helping test MedNest. Testing runs **Friday, Dec 4 through Monday, Dec 7**. It takes about 40 minutes in total, at your own pace. You'll need your own phone, and ideally a family member on theirs (you can also test on your own).
 
-1. **First, a 1-minute survey:** https://davegitsitnow.github.io/MedNest/survey?stage=before
-2. **The app:** https://davegitsitnow.github.io/MedNest
-3. **Last, a 3-minute survey:** https://davegitsitnow.github.io/MedNest/survey
+**Start here:** https://davegitsitnow.github.io/MedNest/start
 
-Both surveys are optional and anonymous.
+If you were given a participant code, use your personal link instead, e.g. `https://davegitsitnow.github.io/MedNest/start?p=P07`.
+
+The link asks 1 minute of questions (only the first is needed), then takes you into the app. A **MedNest study** card on your home screen lists your tasks and ticks them off as you go. On Monday you'll get one alert asking for a 3-minute survey; after it you choose to **keep using MedNest** or **delete your account**.
+
+Your answers are anonymous: they carry a code from your phone, not your name. Please use the same phone for the whole study.
 
 ## Before you start
 
-- **iPhone:** open the app link in **Safari**, tap **Share → Add to Home Screen**, then open MedNest from the new icon. iPhones only allow notifications for apps opened this way.
+- **iPhone:** open the link in **Safari**, tap **Share → Add to Home Screen**, then open MedNest from the new icon. iPhones only allow notifications for apps opened this way.
 - **Android or computer:** open the link in Chrome.
 - **Real medicines are optional.** After each scan you choose **Add to my medicines** or **Just testing the scan**; with the second, nothing about the medicine is saved. No bottle handy? Scan the practice labels: https://davegitsitnow.github.io/MedNest/labels
 - MedNest doesn't give medical advice. Keep following your doctor's and pharmacist's directions. How your information is used: https://davegitsitnow.github.io/MedNest/privacy
@@ -20,22 +22,24 @@ Both surveys are optional and anonymous.
 1. Create an account (choose **I take medicines**).
 2. **Medicines → Scan a label.** Photograph a prescription bottle, then a supplement. Check every field (anything unclear is marked **Please check**) and choose **Add** or **Just testing**.
 3. Add one medicine by typing it in, so we can compare the two.
-4. Follow the **Get set up** card on Today: invite a family member by text, turn on alerts, send yourself a test alert.
+4. Invite a family member by text, turn on alerts, and send yourself a test alert (Settings).
 5. When your family member's request arrives, approve it with missed-dose alerts on.
-6. Set a medicine a few minutes ahead. When the reminder comes, tap **I took my … medicines**.
+6. Set a medicine a few minutes ahead. When the reminder comes, tap **I took my … medicines** on the big card at the top of Today.
 7. Leave one dose unconfirmed past the alert time (Settings → 15 minutes), then confirm it late.
 8. Open **Activity** from Today to see who did what.
+
+Testing on your own? Turn on **I'm testing on my own** in the study card, and the family steps drop out.
 
 ## If you help a family member
 
 1. Open the invite link they sent, create an account, and tap **Send request**.
-2. Follow the **Get set up** card: turn on alerts, send yourself a test alert.
+2. Turn on alerts and send yourself a test alert (Settings).
 3. Watch their doses update on your phone. When a missed-dose alert comes, open it and tap **Send … a reminder**.
-4. Add or change one of their medicines (they'll be alerted), and check **Activity** shows your name.
+4. Scan a label for them, add or change one of their medicines (they'll be alerted), and check **Activity** shows your name.
 
-## What to report
+## Telling us what you think
 
-Send a screenshot of anything confusing, slow or wrong, with the time it happened. Please say whether alerts showed on your lock screen.
+Every screen has a **Send feedback about this screen** button at the bottom during the study. Use it for anything confusing, slow or wrong. Please mention whether alerts showed on your lock screen.
 
 ## Known limits
 
@@ -43,3 +47,8 @@ Send a screenshot of anything confusing, slow or wrong, with the time it happene
 - **Interaction results are simulated** and only appear for the made-up practice medicines. Real medicines are never checked in this test.
 - Supply numbers are estimates.
 - Focus, Sleep or Do Not Disturb can hold back web notifications.
+
+## For the study owner
+
+- Results: GitHub → Actions → **Pilot survey results** → Run workflow. Automated test rows (codes starting `E2E`) are left out.
+- The after-survey alert goes at **10:00 AM Monday, Dec 7, in each tester's own time zone** (not sooner than 20 hours after they joined). To change it: `update public.app_config set value = '2026-12-07 10:00' where key = 'study_after_survey_at';`

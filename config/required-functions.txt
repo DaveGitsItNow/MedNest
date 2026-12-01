@@ -2,3 +2,5 @@ circle_people {"p_patient":"00000000-0000-0000-0000-000000000000"}
 record_refill {"p_medication":"00000000-0000-0000-0000-000000000000","p_quantity":0}
 send_test_notification {}
 register_push_subscription {"p_endpoint":"","p_p256dh":"","p_auth":""}
+join_study {}
+study_after_survey_done {}

@@ -3,11 +3,15 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 
 import { Button, Card, Chip, Field, Logo, Notice, Screen, T } from '@/components/ui';
+import { useSession } from '@/lib/session';
+import { setStudyFlag, studyId } from '@/lib/study';
 import { errorText, supabase } from '@/lib/supabase';
+import { useStudy } from '@/lib/useStudy';
 
-// Optional, anonymous study surveys. Nothing is linked to an account, and no
-// names, health or medicine details are asked for.
-//   /survey?stage=before  how things are today (before trying MedNest)
+// Anonymous study surveys. Nothing is linked to an account, and no names,
+// health or medicine details are asked for. Testers who came through the study
+// link send their phone's anonymous study ID, which pairs before and after.
+//   /survey?stage=before  who they are (grouping) and how things are today
 //   /survey               after trying MedNest: usability, value, scanning, price
 
 type Opt<V extends string> = { v: V; label: string };
@@ -62,6 +66,19 @@ const METHODS: Opt<string>[] = [
   { v: 'pharmacy', label: 'Pharmacy packs or reminders' },
   { v: 'nothing', label: 'Nothing in particular' },
 ];
+const AGE: Opt<'18_34' | '35_49' | '50_64' | '65_74' | '75_plus'>[] = [
+  { v: '18_34', label: '18–34' },
+  { v: '35_49', label: '35–49' },
+  { v: '50_64', label: '50–64' },
+  { v: '65_74', label: '65–74' },
+  { v: '75_plus', label: '75+' },
+];
+const DISTANCE: Opt<'same_home' | 'nearby' | 'far' | 'na'>[] = [
+  { v: 'same_home', label: 'Same home' },
+  { v: 'nearby', label: 'Under an hour away' },
+  { v: 'far', label: 'An hour or more away' },
+  { v: 'na', label: 'No family involved' },
+];
 const PAY: Opt<'yes' | 'maybe' | 'no'>[] = [
   { v: 'yes', label: 'Yes' },
   { v: 'maybe', label: 'Maybe' },
@@ -72,6 +89,8 @@ export default function Survey() {
   const params = useLocalSearchParams<{ stage?: string }>();
   const router = useRouter();
   const before = params.stage === 'before';
+  const study = useStudy();
+  const { session } = useSession();
   const [a, setA] = useState<Record<string, unknown>>({});
   const [methods, setMethods] = useState<string[]>([]);
   const [comment, setComment] = useState('');
@@ -83,18 +102,23 @@ export default function Survey() {
 
   async function submit() {
     setError(null);
-    const answered = Object.keys(a).filter((k) => !['role', 'device'].includes(k)).length + methods.length + (comment.trim() ? 1 : 0);
+    if (study && before && !a.role) return setError('Please answer “Which describes you?” so we can group the results.');
+    const answered = Object.keys(a).length + methods.length + (comment.trim() ? 1 : 0);
     if (!answered) return setError('Answer at least one question, or leave a comment.');
     setBusy(true);
+    const sid = studyId();
     const { error: e } = await supabase.from('pilot_feedback').insert({
       stage: before ? 'before' : 'after',
+      ...(sid ? { study_id: sid } : {}),
       ...a,
       ...(before && methods.length ? { current_methods: methods } : {}),
       comment: comment.trim() || null,
     });
     setBusy(false);
-    if (e) setError(errorText(e));
-    else setDone(true);
+    if (e) return setError(errorText(e));
+    setStudyFlag(before ? 'before' : 'after');
+    if (!before && study && session) await supabase.rpc('study_after_survey_done').then(() => undefined, () => undefined);
+    setDone(true);
   }
 
   if (done) {
@@ -103,6 +127,8 @@ export default function Survey() {
         <Logo />
         <Notice kind="ok">Thank you. Your answers were sent anonymously.</Notice>
         {before ? <Button title="Continue to MedNest" big onPress={() => router.replace('/welcome')} /> : null}
+        {!before && study ? <Button title="Finish the study" big onPress={() => router.replace('/study-end')} /> : null}
+        {!before && !study && session ? <Button title="Back to MedNest" kind="secondary" onPress={() => router.replace('/welcome')} /> : null}
       </Screen>
     );
   }
@@ -114,12 +140,22 @@ export default function Survey() {
         {before ? 'Before you start: 1 minute' : 'MedNest: 3-minute survey'}
       </T>
       <T variant="muted">
-        Optional and anonymous. Every question can be skipped. Please don’t include names, health or medicine details.
+        Anonymous.{study && before ? ' Only the first question is needed; the rest can be skipped.' : ' Every question can be skipped.'} Please don’t
+        include names, health or medicine details.
       </T>
       <Card style={{ marginTop: 12 }}>
-        <Pick q="Which describes you?" opts={ROLE} value={val('role')} onChange={set('role')} />
+        <Pick q={study && before ? 'Which describes you? (needed)' : 'Which describes you?'} opts={ROLE} value={val('role')} onChange={set('role')} />
         {before ? (
           <>
+            <Pick q="Your age" opts={AGE} value={val('age_band')} onChange={set('age_band')} />
+            <Pick q="Which phone will you use?" opts={DEVICE} value={val('device')} onChange={set('device')} />
+            <Scale q="How comfortable are you with phone apps?" lo="Not at all" hi="Very" value={val('tech_comfort')} onChange={set('tech_comfort')} />
+            <Pick
+              q="The family member you help, or who helps you, lives…"
+              opts={DISTANCE}
+              value={val('family_distance')}
+              onChange={set('family_distance')}
+            />
             <Scale q="Today, how hard is it to keep medicines organized?" lo="Not hard" hi="Very hard" value={val('organize_difficulty')} onChange={set('organize_difficulty')} />
             <Scale
               q="How hard is it to coordinate medicines with family?"

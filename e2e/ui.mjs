@@ -310,6 +310,45 @@ try {
       return `read "${got.name}", "${got.strength}", ${got.units} per dose in ${secs}s (includes first-time download)`;
     });
   }
+
+  // Study mode: only someone who opens the study link sees it. Anonymous
+  // answers carry an E2E code, which the results report leaves out.
+  const C = await mk({ name: 'Tester', tz: 'America/Chicago' });
+  const studyCode = `E2E-${tag}`.toUpperCase().slice(0, 20);
+  await step('Study link: the grouping question is needed, then answers are sent anonymously', async () => {
+    await C.goto(`${SITE}/start?p=${studyCode}`);
+    await C.getByText('Thanks for testing MedNest').waitFor();
+    await C.getByText(`Your study code: ${studyCode}`).waitFor();
+    await snap(C, 'study-start');
+    await C.getByRole('button', { name: 'Start: 1-minute questions' }).click();
+    await C.getByRole('button', { name: 'Send answers' }).filter({ visible: true }).click();
+    await C.getByText(/Please answer .Which describes you/).filter({ visible: true }).first().waitFor();
+    await C.getByRole('radio', { name: 'I take medicines' }).filter({ visible: true }).click();
+    await C.getByRole('radio', { name: '65–74' }).filter({ visible: true }).click();
+    await C.getByRole('radio', { name: 'iPhone' }).filter({ visible: true }).click();
+    await snap(C, 'study-before-survey');
+    await C.getByRole('button', { name: 'Send answers' }).filter({ visible: true }).click();
+    await C.getByText('Thank you. Your answers were sent anonymously.').filter({ visible: true }).first().waitFor();
+    await C.getByRole('button', { name: 'Continue to MedNest' }).filter({ visible: true }).click();
+    await C.waitForURL(/welcome/);
+  });
+
+  await step('Study testers can send feedback from any screen', async () => {
+    await C.getByRole('button', { name: 'Send feedback about this screen' }).filter({ visible: true }).click();
+    await C.getByText('About the welcome screen').filter({ visible: true }).first().waitFor();
+    await C.getByRole('radio', { name: 'An idea' }).filter({ visible: true }).click();
+    await C.getByLabel('What happened, or what would help?').filter({ visible: true }).fill('Automated test note');
+    await C.getByRole('button', { name: 'Send', exact: true }).filter({ visible: true }).click();
+    await C.getByText('Thank you. That really helps.').filter({ visible: true }).first().waitFor();
+  });
+
+  await step('Everyone else sees the regular app (no study screens)', async () => {
+    await A.goto(`${SITE}/settings`);
+    await A.getByRole('button', { name: 'Delete my account' }).filter({ visible: true }).first().waitFor();
+    const n = await A.getByRole('button', { name: 'Send feedback about this screen' }).count();
+    if (n) throw new Error('the feedback button showed for someone who did not open the study link');
+    return 'no study tasks or feedback button for Tom';
+  });
 } catch {
   // failure already recorded
 } finally {

@@ -11,8 +11,9 @@ import { NotificationsProvider } from '@/lib/notifications';
 import { SessionProvider, takePendingInvite, useSession } from '@/lib/session';
 import { homeFor } from '@/lib/routes';
 import { isConfigured } from '@/lib/supabase';
+import { useStudySync } from '@/lib/useStudy';
 
-const PUBLIC = ['/welcome', '/sign-in', '/sign-up', '/join', '/about', '/survey', '/privacy', '/labels'];
+const PUBLIC = ['/welcome', '/sign-in', '/sign-up', '/join', '/about', '/survey', '/privacy', '/labels', '/start', '/feedback', '/study-end'];
 const AUTH_ONLY_ENTRY = ['/', '/welcome', '/sign-in', '/sign-up'];
 
 /** iPhone look: the system font needs no download; tint the browser and status bar. */
@@ -41,6 +42,7 @@ function Gate() {
   const { ready, session, profile } = useSession();
   const path = usePathname();
   const router = useRouter();
+  useStudySync();
 
   useEffect(() => {
     if (!ready) return;

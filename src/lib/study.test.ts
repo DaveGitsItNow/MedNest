@@ -1,0 +1,36 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { cleanCode, newStudyId, studyTasks } from './study.ts';
+
+test('participant codes from the link are cleaned, odd ones dropped', () => {
+  assert.equal(cleanCode(' p07 '), 'P07');
+  assert.equal(cleanCode('FAM-12'), 'FAM-12');
+  assert.equal(cleanCode('<script>'), null);
+  assert.equal(cleanCode(''), null);
+  assert.equal(cleanCode(undefined), null);
+  assert.equal(cleanCode('X'.repeat(21)), null);
+});
+
+test('anonymous study IDs are readable and fit the database check', () => {
+  let i = 0;
+  const id = newStudyId(() => (i++ % 32) / 32);
+  assert.match(id, /^S-[A-HJ-NP-Z2-9]{6}$/);
+  assert.match(newStudyId(), /^[A-Za-z0-9-]{1,24}$/);
+});
+
+test('solo testers skip the family steps', () => {
+  const facts = { hasFamily: false, testSent: false };
+  const fam = studyTasks('patient', { solo: false, flags: {} }, facts).map((t) => t.key);
+  const solo = studyTasks('patient', { solo: true, flags: {} }, facts).map((t) => t.key);
+  assert.ok(fam.includes('family'));
+  assert.ok(!solo.includes('family'));
+  assert.deepEqual(solo, ['before', 'scan', 'typed', 'alerts', 'confirm', 'activity', 'after']);
+  const cg = studyTasks('caregiver', { solo: true, flags: {} }, facts).map((t) => t.key);
+  assert.deepEqual(cg, ['before', 'alerts', 'after']);
+});
+
+test('steps tick from what the app saw, or by hand', () => {
+  const t = studyTasks('patient', { solo: false, flags: { before: true, 'manual:typed': true } }, { hasFamily: true, testSent: true });
+  const done = Object.fromEntries(t.map((x) => [x.key, x.done]));
+  assert.deepEqual(done, { before: true, scan: false, typed: true, family: true, alerts: true, confirm: false, activity: false, after: false });
+});

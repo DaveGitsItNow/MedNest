@@ -85,7 +85,7 @@ export interface AppNotification {
   recipient_id: string;
   patient_id: string | null;
   sender_id: string | null;
-  kind: 'dose_due' | 'missed_dose' | 'late_confirm' | 'nudge' | 'circle' | 'test' | 'med_change';
+  kind: 'dose_due' | 'missed_dose' | 'late_confirm' | 'nudge' | 'circle' | 'test' | 'med_change' | 'study';
   title: string;
   body: string;
   created_at: string;

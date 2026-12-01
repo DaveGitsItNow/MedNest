@@ -379,3 +379,60 @@ select t_fails($$insert into pilot_feedback (stage) values ('after')$$);
 reset role;
 select t_eq((select count(*) from pilot_feedback where stage = 'before'), 1, 'before-survey answers are stored');
 select t_eq((select count(*) from pilot_feedback where pay_199 = 'yes' and discount_choice = 'nest_size'), 1, 'pricing answers are stored');
+
+-- Study mode: anonymous study codes, private participation, one after-survey alert ----
+set role anon;
+insert into pilot_feedback (stage, study_id, role, age_band, device, tech_comfort, family_distance)
+  values ('before', 'S-K7Q3XP', 'patient', '65_74', 'iphone', 3, 'far');
+insert into pilot_feedback (stage, study_id, role) values ('before', 'P07', 'caregiver');  -- grouping question alone is enough
+select t_fails($$insert into pilot_feedback (stage, study_id, role) values ('before', 'bad id!', 'patient')$$);
+select t_fails($$insert into pilot_feedback (stage, role, age_band) values ('before', 'patient', '90s')$$);
+select t_fails($$insert into pilot_feedback (stage, role, family_distance) values ('before', 'patient', 'moon')$$);
+insert into app_feedback (study_id, screen, device, kind, message) values ('S-K7Q3XP', '/today', 'iphone', 'confusing', 'Where is the undo?');
+select t_fails($$insert into app_feedback (message) values ('   ')$$);
+select t_fails($$insert into app_feedback (kind, message) values ('rant', 'x')$$);
+select t_fails('select * from app_feedback');
+select t_fails('select * from study_participants');
+select t_fails('select join_study()');
+reset role;
+select t_eq((select count(*) from pilot_feedback where study_id = 'S-K7Q3XP' and age_band = '65_74' and family_distance = 'far'), 1,
+            'grouping answers are stored with the anonymous study code');
+select t_eq((select count(*) from app_feedback where screen = '/today'), 1, 'feedback notes are stored (and unreadable from the app)');
+
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+insert into entry_metrics (study_id, method, outcome, device, total_ms) values ('S-K7Q3XP', 'manual', 'saved', 'iphone', 52000);
+select join_study();
+select join_study();  -- joining twice is harmless
+select t_eq((select count(*) from study_participants), 1, 'a tester sees their own study row');
+select t_fails($$update study_participants set after_survey_at = now()$$);
+set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+select t_eq((select count(*) from study_participants), 0, 'family cannot see who is in the study');
+select join_study();
+reset role;
+select t_eq((select count(*) from study_participants), 2, 'both testers are in the study');
+select t_eq((select count(*) from entry_metrics where study_id = 'S-K7Q3XP'), 1, 'scan/typing timings can carry the study code');
+
+-- The alert goes at the configured local time, once, and not to someone who just joined.
+update app_config set value = '2026-12-07 10:00' where key = 'study_after_survey_at';
+update study_participants set joined_at = '2026-12-04 15:00+00';
+update profiles set timezone = 'America/New_York' where id = :tom;
+update profiles set timezone = 'America/Los_Angeles' where id = '22222222-2222-2222-2222-222222222222';
+select t_eq(study_nudges('2026-12-07 14:59+00'), 0, 'not before 10:00 local');
+select t_eq(study_nudges('2026-12-07 15:00+00'), 1, 'Tom (Eastern) gets it at 10:00 his time');
+select t_eq(study_nudges('2026-12-07 15:30+00'), 0, 'only once');
+set role authenticated;
+set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+select study_after_survey_done();
+reset role;
+select t_eq(study_nudges('2026-12-07 18:00+00'), 0, 'Dave said the survey is done, so no alert at 10:00 Pacific');
+select t_eq((select count(*) from notifications where kind = 'study' and recipient_id = :tom and title = 'Thanks for testing MedNest'), 1,
+            'the alert is a normal notification, so it is pushed like the others');
+update study_participants set nudged_at = null, after_survey_at = null, joined_at = '2026-12-07 14:00+00' where user_id = '22222222-2222-2222-2222-222222222222';
+select t_eq(study_nudges('2026-12-07 18:00+00'), 0, 'someone who joined this morning is not pinged right away');
+select t_eq(study_nudges('2026-12-08 10:00+00'), 1, 'they get it 20 hours after joining');
+update study_participants set nudged_at = null where user_id = '22222222-2222-2222-2222-222222222222';
+select t_eq(study_nudges('2026-12-10 12:00+00'), 0, 'nobody is pinged two days after the study ended');
+update app_config set value = 'not a time' where key = 'study_after_survey_at';
+select t_eq(study_nudges('2026-12-07 18:00+00'), 0, 'a mistyped setting sends nothing rather than failing the every-minute job');
+update app_config set value = '2026-12-07 10:00' where key = 'study_after_survey_at';

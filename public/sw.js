@@ -3,7 +3,7 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
 // Where tapping a notification opens the app.
-const ROUTE = { dose_due: 'today', nudge: 'today', med_change: 'medicines', test: 'settings' };
+const ROUTE = { dose_due: 'today', nudge: 'today', med_change: 'medicines', test: 'settings', study: 'survey' };
 
 self.addEventListener('push', (event) => {
   let data = {};

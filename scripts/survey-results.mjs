@@ -17,43 +17,67 @@ async function q(query) {
 const row = (cells) => `| ${cells.map((c) => (c ?? '')).join(' | ')} |`;
 const table = (head, rows) => [row(head), row(head.map(() => '---')), ...rows.map(row)];
 const pct = (n, d) => (d ? `${Math.round((100 * n) / d)}%` : '');
+// Rows from the automated end-to-end test carry an E2E study code; leave them out.
+const REAL = `coalesce(study_id, '') not like 'E2E%'`;
 
 const [before] = await q(`select count(*)::int as n,
   round(avg(organize_difficulty), 1) as organize, round(avg(coordinate_difficulty), 1) as coordinate,
   count(*) filter (where organize_difficulty >= 4 or coordinate_difficulty >= 4)::int as struggling,
   count(*) filter (where missed_frequency in ('monthly', 'weekly', 'more'))::int as misses_monthly_plus
-  from public.pilot_feedback where stage = 'before'`);
+  from public.pilot_feedback where stage = 'before' and ${REAL}`);
 const methods = await q(`select m as method, count(*)::int as n from public.pilot_feedback, unnest(current_methods) m
-  where stage = 'before' group by 1 order by 2 desc`);
+  where stage = 'before' and ${REAL} group by 1 order by 2 desc`);
 const [after] = await q(`select count(*)::int as n,
   round(avg(ease), 1) as ease, round(avg(clarity), 1) as clarity, round(avg(confidence), 1) as confidence,
   round(avg(peace_of_mind), 1) as family_value, round(avg(likely_to_use), 1) as adoption,
   count(*) filter (where independent = 'yes')::int as on_own, count(*) filter (where independent is not null)::int as independent_answered,
   count(*) filter (where scan_vs_typing in ('much_faster', 'faster'))::int as scan_faster,
   count(*) filter (where scan_vs_typing is not null and scan_vs_typing <> 'didnt_scan')::int as scanned
-  from public.pilot_feedback where stage = 'after'`);
+  from public.pilot_feedback where stage = 'after' and ${REAL}`);
 const prices = await q(`select p.price,
   count(*) filter (where p.answer = 'yes')::int as yes, count(*) filter (where p.answer = 'maybe')::int as maybe,
   count(*) filter (where p.answer = 'no')::int as no
   from public.pilot_feedback f, lateral (values ('$1.99', f.pay_199), ('$3.99', f.pay_399), ('$5.99', f.pay_599)) as p(price, answer)
-  where f.stage = 'after' and p.answer is not null group by 1 order by 1`);
+  where f.stage = 'after' and p.answer is not null and ${REAL} group by 1 order by 1`);
 const discounts = await q(`select discount_choice as choice, count(*)::int as n, round(avg(invite_more), 1) as invite_more
-  from public.pilot_feedback where stage = 'after' and discount_choice is not null group by 1 order by 2 desc`);
+  from public.pilot_feedback where stage = 'after' and discount_choice is not null and ${REAL} group by 1 order by 2 desc`);
 const entry = await q(`select method, outcome, count(*)::int as n,
   percentile_cont(0.5) within group (order by total_ms) / 1000.0 as median_s,
   percentile_cont(0.5) within group (order by ocr_ms) / 1000.0 as median_read_s
-  from public.entry_metrics group by 1, 2 order by 1, 2`);
+  from public.entry_metrics where ${REAL} group by 1, 2 order by 1, 2`);
 const fields = await q(`select f.field,
   count(*) filter (where f.res = 'kept')::int as kept, count(*) filter (where f.res = 'corrected')::int as corrected,
   count(*) filter (where f.res in ('filled', 'empty'))::int as not_read
   from public.entry_metrics e, lateral (values ('name', e.name_result), ('strength', e.strength_result), ('directions', e.directions_result),
     ('amount per dose', e.units_result), ('times', e.times_result)) as f(field, res)
-  where e.method = 'scan' group by 1 order by 1`);
+  where e.method = 'scan' and ${REAL} group by 1 order by 1`);
 const comments = await q(`select created_at::date as day, stage, coalesce(role, '') as role, comment from public.pilot_feedback
-  where nullif(trim(comment), '') is not null order by created_at`);
+  where nullif(trim(comment), '') is not null and ${REAL} order by created_at`);
+// Who took part: the grouping ("bucket") questions from the before-survey.
+const groups = await q(`select g.question, g.answer, count(*)::int as n
+  from public.pilot_feedback f, lateral (values ('Role', f.role), ('Age', f.age_band), ('Phone', f.device),
+    ('Family lives', f.family_distance), ('Comfort with apps (1–5)', f.tech_comfort::text)) as g(question, answer)
+  where f.stage = 'before' and g.answer is not null and ${REAL} group by 1, 2 order by 1, 3 desc`);
+const byRole = await q(`select coalesce(role, 'not said') as role, count(*)::int as n,
+  round(avg(ease), 1) as ease, round(avg(peace_of_mind), 1) as family_value, round(avg(likely_to_use), 1) as adoption,
+  count(*) filter (where independent = 'yes')::int as on_own, count(*) filter (where independent is not null)::int as answered
+  from public.pilot_feedback where stage = 'after' and ${REAL} group by 1 order by 2 desc`);
+const [study] = await q(`select
+  (select count(*) from public.study_participants)::int as joined,
+  (select count(*) from public.study_participants where after_survey_at is not null)::int as finished,
+  (select count(*) from public.study_participants where nudged_at is not null)::int as reminded,
+  (select count(distinct study_id) from public.pilot_feedback b where stage = 'before' and study_id is not null and ${REAL}
+     and exists (select 1 from public.pilot_feedback a where a.stage = 'after' and a.study_id = b.study_id))::int as paired`);
+const notes = await q(`select created_at::date as day, coalesce(screen, '') as screen, coalesce(kind, '') as kind, coalesce(device, '') as device, message
+  from public.app_feedback where ${REAL} order by created_at`);
 
 const out = [
   '## MedNest testing round',
+  '',
+  `Study accounts: ${study.joined} joined · ${study.finished} finished the after-survey · ${study.reminded} reminded · ${study.paired} with both before and after answers`,
+  '',
+  '### Who took part',
+  ...table(['Question', 'Answer', 'Responses'], groups.map((g) => [g.question, g.answer, g.n])),
   '',
   `### 1. Problem severity (before trying MedNest): ${before.n} responses`,
   ...table(
@@ -74,6 +98,9 @@ const out = [
     [[pct(after.on_own, after.independent_answered), pct(after.scan_faster, after.scanned), after.ease, after.clarity, after.confidence, after.family_value, after.adoption]],
   ),
   '',
+  ...table(['Group', 'Responses', 'Ease', 'Family value', 'Would keep using', 'Set up without help'],
+    byRole.map((r) => [r.role, r.n, r.ease, r.family_value, r.adoption, pct(r.on_own, r.answered)])),
+  '',
   '### Price (per person per month)',
   ...table(['Price', 'Yes', 'Maybe', 'No'], prices.map((p) => [p.price, p.yes, p.maybe, p.no])),
   '',
@@ -81,6 +108,11 @@ const out = [
   '',
   '### Comments',
   ...(comments.length ? comments.map((c) => `- ${c.day} (${c.stage}${c.role ? `, ${c.role}` : ''}): ${String(c.comment).replace(/[\r\n|]+/g, ' ')}`) : ['None yet.']),
+  '',
+  '### In-app feedback',
+  ...(notes.length
+    ? notes.map((n) => `- ${n.day} ${n.screen} (${[n.kind, n.device].filter(Boolean).join(', ')}): ${String(n.message).replace(/[\r\n|]+/g, ' ').slice(0, 500)}`)
+    : ['None yet.']),
 ].join('\n');
 console.log(out);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, out + '\n');
