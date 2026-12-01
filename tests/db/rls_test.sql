@@ -366,3 +366,16 @@ set role anon;
 select t_fails($$insert into entry_metrics (method, outcome) values ('manual', 'saved')$$);
 reset role;
 select t_eq((select count(*) from entry_metrics), 1, 'scan measurements are stored without any medicine text, and unreadable from the app');
+
+-- Before/after survey with pricing ------------------------------------------------
+set role anon;
+insert into pilot_feedback (stage, role, organize_difficulty, coordinate_difficulty, current_methods, missed_frequency)
+  values ('before', 'caregiver', 4, 5, array['alarms', 'family_calls'], 'weekly');
+insert into pilot_feedback (stage, role, independent, scan_vs_typing, pay_199, pay_399, pay_599, discount_choice, invite_more, likely_to_use)
+  values ('after', 'patient', 'yes', 'much_faster', 'yes', 'maybe', 'no', 'nest_size', 4, 5);
+select t_fails($$insert into pilot_feedback (stage, current_methods) values ('before', array['carrier pigeon'])$$);
+select t_fails($$insert into pilot_feedback (stage, pay_199) values ('after', 'definitely')$$);
+select t_fails($$insert into pilot_feedback (stage) values ('after')$$);
+reset role;
+select t_eq((select count(*) from pilot_feedback where stage = 'before'), 1, 'before-survey answers are stored');
+select t_eq((select count(*) from pilot_feedback where pay_199 = 'yes' and discount_choice = 'nest_size'), 1, 'pricing answers are stored');

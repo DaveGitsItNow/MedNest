@@ -1,5 +1,6 @@
-// Read-only summary of the anonymous pilot survey. Writes a table to the run's
-// summary page (GitHub Actions → Pilot survey results → latest run).
+// Read-only summary of the testing round: before/after surveys, pricing and
+// scan-vs-typing measurements. Writes tables to the run's summary page
+// (GitHub → Actions → Pilot survey results → latest run). Everything is anonymous.
 import { appendFileSync } from 'node:fs';
 
 const token = process.env.SUPABASE_ACCESS_TOKEN;
@@ -13,38 +14,73 @@ async function q(query) {
   if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 300)}`);
   return res.json();
 }
+const row = (cells) => `| ${cells.map((c) => (c ?? '')).join(' | ')} |`;
+const table = (head, rows) => [row(head), row(head.map(() => '---')), ...rows.map(row)];
+const pct = (n, d) => (d ? `${Math.round((100 * n) / d)}%` : '');
 
-const [totals] = await q(`select count(*)::int as responses,
+const [before] = await q(`select count(*)::int as n,
+  round(avg(organize_difficulty), 1) as organize, round(avg(coordinate_difficulty), 1) as coordinate,
+  count(*) filter (where organize_difficulty >= 4 or coordinate_difficulty >= 4)::int as struggling,
+  count(*) filter (where missed_frequency in ('monthly', 'weekly', 'more'))::int as misses_monthly_plus
+  from public.pilot_feedback where stage = 'before'`);
+const methods = await q(`select m as method, count(*)::int as n from public.pilot_feedback, unnest(current_methods) m
+  where stage = 'before' group by 1 order by 2 desc`);
+const [after] = await q(`select count(*)::int as n,
   round(avg(ease), 1) as ease, round(avg(clarity), 1) as clarity, round(avg(confidence), 1) as confidence,
-  round(avg(peace_of_mind), 1) as peace_of_mind, round(avg(likely_to_use), 1) as likely_to_use
-  from public.pilot_feedback`);
-const byRole = await q(`select coalesce(role, 'not said') as role, count(*)::int as n,
-  round(avg(likely_to_use), 1) as likely_to_use from public.pilot_feedback group by 1 order by 2 desc`);
-const byDevice = await q(`select coalesce(device, 'not said') as device, count(*)::int as n from public.pilot_feedback group by 1 order by 2 desc`);
-const comments = await q(`select created_at::date as day, coalesce(role, '') as role, comment from public.pilot_feedback
+  round(avg(peace_of_mind), 1) as family_value, round(avg(likely_to_use), 1) as adoption,
+  count(*) filter (where independent = 'yes')::int as on_own, count(*) filter (where independent is not null)::int as independent_answered,
+  count(*) filter (where scan_vs_typing in ('much_faster', 'faster'))::int as scan_faster,
+  count(*) filter (where scan_vs_typing is not null and scan_vs_typing <> 'didnt_scan')::int as scanned
+  from public.pilot_feedback where stage = 'after'`);
+const prices = await q(`select p.price,
+  count(*) filter (where p.answer = 'yes')::int as yes, count(*) filter (where p.answer = 'maybe')::int as maybe,
+  count(*) filter (where p.answer = 'no')::int as no
+  from public.pilot_feedback f, lateral (values ('$1.99', f.pay_199), ('$3.99', f.pay_399), ('$5.99', f.pay_599)) as p(price, answer)
+  where f.stage = 'after' and p.answer is not null group by 1 order by 1`);
+const discounts = await q(`select discount_choice as choice, count(*)::int as n, round(avg(invite_more), 1) as invite_more
+  from public.pilot_feedback where stage = 'after' and discount_choice is not null group by 1 order by 2 desc`);
+const entry = await q(`select method, outcome, count(*)::int as n,
+  percentile_cont(0.5) within group (order by total_ms) / 1000.0 as median_s,
+  percentile_cont(0.5) within group (order by ocr_ms) / 1000.0 as median_read_s
+  from public.entry_metrics group by 1, 2 order by 1, 2`);
+const fields = await q(`select f.field,
+  count(*) filter (where f.res = 'kept')::int as kept, count(*) filter (where f.res = 'corrected')::int as corrected,
+  count(*) filter (where f.res in ('filled', 'empty'))::int as not_read
+  from public.entry_metrics e, lateral (values ('name', e.name_result), ('strength', e.strength_result), ('directions', e.directions_result),
+    ('amount per dose', e.units_result), ('times', e.times_result)) as f(field, res)
+  where e.method = 'scan' group by 1 order by 1`);
+const comments = await q(`select created_at::date as day, stage, coalesce(role, '') as role, comment from public.pilot_feedback
   where nullif(trim(comment), '') is not null order by created_at`);
 
-const row = (cells) => `| ${cells.join(' | ')} |`;
 const out = [
-  '## MedNest pilot survey',
-  `${totals.responses} responses. Averages on a 1–5 scale (blank if nobody answered).`,
+  '## MedNest testing round',
   '',
-  row(['Ease', 'Clarity', 'Confidence', 'Peace of mind', 'Likely to use']),
-  row(['---', '---', '---', '---', '---']),
-  row([totals.ease, totals.clarity, totals.confidence, totals.peace_of_mind, totals.likely_to_use].map((v) => v ?? '')),
+  `### 1. Problem severity (before trying MedNest): ${before.n} responses`,
+  ...table(
+    ['Organizing is hard (avg 1–5)', 'Coordinating is hard (avg 1–5)', 'Rate either 4 or 5', 'Misses or double-ups monthly or more'],
+    [[before.organize, before.coordinate, pct(before.struggling, before.n), pct(before.misses_monthly_plus, before.n)]],
+  ),
   '',
-  '### By role',
-  row(['Role', 'Responses', 'Likely to use']),
-  row(['---', '---', '---']),
-  ...byRole.map((r) => row([r.role, r.n, r.likely_to_use ?? ''])),
+  ...table(['What people use today', 'Responses'], methods.map((m) => [m.method, m.n])),
   '',
-  '### By device',
-  row(['Device', 'Responses']),
-  row(['---', '---']),
-  ...byDevice.map((r) => row([r.device, r.n])),
+  `### 2. Setup: scanning vs typing (${entry.reduce((s, e) => s + e.n, 0)} medicines entered)`,
+  ...table(['Method', 'Outcome', 'Count', 'Median time to finish (s)', 'Median label read (s)'], entry.map((e) => [e.method, e.outcome, e.n, e.median_s?.toFixed?.(1) ?? e.median_s, e.median_read_s ? Number(e.median_read_s).toFixed(1) : ''])),
+  '',
+  ...table(['Scanned field', 'Read right (kept)', 'Corrected by person', 'Not read'], fields.map((f) => [f.field, f.kept, f.corrected, f.not_read])),
+  '',
+  `### 3–5. After trying MedNest: ${after.n} responses`,
+  ...table(
+    ['Set up without help', 'Scanning faster than typing', 'Ease', 'Clarity', 'Up-to-date confidence', 'Family value', 'Would keep using'],
+    [[pct(after.on_own, after.independent_answered), pct(after.scan_faster, after.scanned), after.ease, after.clarity, after.confidence, after.family_value, after.adoption]],
+  ),
+  '',
+  '### Price (per person per month)',
+  ...table(['Price', 'Yes', 'Maybe', 'No'], prices.map((p) => [p.price, p.yes, p.maybe, p.no])),
+  '',
+  ...table(['Preferred family discount', 'Responses', 'Likely to invite more (avg 1–5)'], discounts.map((d) => [d.choice, d.n, d.invite_more])),
   '',
   '### Comments',
-  ...(comments.length ? comments.map((c) => `- ${c.day}${c.role ? ` (${c.role})` : ''}: ${String(c.comment).replace(/[\r\n|]+/g, ' ')}`) : ['None yet.']),
+  ...(comments.length ? comments.map((c) => `- ${c.day} (${c.stage}${c.role ? `, ${c.role}` : ''}): ${String(c.comment).replace(/[\r\n|]+/g, ' ')}`) : ['None yet.']),
 ].join('\n');
 console.log(out);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, out + '\n');
