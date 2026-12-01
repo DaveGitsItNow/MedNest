@@ -13,6 +13,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useNotifications } from '@/lib/notifications';
@@ -95,8 +96,12 @@ export function BackLink({ label = 'Back' }: { label?: string }) {
       accessibilityRole="link"
       onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       style={s.back}
+      accessibilityLabel={`‹ ${label}`}
     >
-      <T style={{ color: C.primary, fontWeight: '700' }}>‹ {label}</T>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <Ionicons name="chevron-back" size={26} color={C.primary} style={{ marginLeft: -6 }} />
+        <T style={{ color: C.primary }}>{label}</T>
+      </View>
     </Pressable>
   );
 }
@@ -150,8 +155,9 @@ export function Button({
           style={[
             s.btnText,
             (kind === 'secondary' || kind === 'quiet') && { color: C.primary },
+            kind === 'quiet' && { fontWeight: '400' },
             kind === 'danger' && { color: C.missed },
-            big && { fontSize: 19 },
+            big && { fontSize: 18 },
           ]}
         >
           {title}
@@ -189,7 +195,10 @@ export function Chip({ label, on, onPress, radio }: { label: string; on: boolean
       onPress={onPress}
       style={[s.chip, on && s.chipOn]}
     >
-      <Text style={[s.chipText, on && { color: '#fff' }]}>{label}</Text>
+      <Text style={[s.chipText, on && { color: '#fff' }]}>
+        {on && !radio ? '✓ ' : ''}
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -219,7 +228,7 @@ export function Toggle({
         <T style={{ fontWeight: '700' }}>{label}</T>
         {sub ? <T variant="small">{sub}</T> : null}
       </View>
-      <View style={[s.sw, value && { backgroundColor: C.done }]}>
+      <View style={[s.sw, value && { backgroundColor: C.switchOn }]}>
         <View style={[s.knob, value && { transform: [{ translateX: 20 }] }]} />
       </View>
     </Pressable>
@@ -237,7 +246,7 @@ export function Badge({ kind, text }: { kind: 'taken' | 'due' | 'missed' | 'late
 }
 
 export function Notice({ kind = 'info', children }: { kind?: 'info' | 'warn' | 'error' | 'ok'; children: React.ReactNode }) {
-  const border = { info: C.line, warn: C.due, error: C.missed, ok: C.done }[kind];
+  const border = { info: C.primary, warn: C.due, error: C.missed, ok: C.done }[kind];
   const bg = { info: C.surface, warn: C.dueTint, error: C.missedTint, ok: C.doneTint }[kind];
   return (
     <View style={[s.notice, { borderColor: border, backgroundColor: bg }]} accessibilityRole={kind === 'error' ? 'alert' : undefined}>
@@ -304,9 +313,14 @@ function Banner() {
       }}
       style={s.banner}
     >
-      <T variant="small" style={{ fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-        MedNest · now
-      </T>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <View style={{ width: 20, height: 20, borderRadius: 5, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="medkit" size={12} color="#fff" />
+        </View>
+        <T variant="small" style={{ fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.3 }}>
+          MedNest · now
+        </T>
+      </View>
       <T style={{ fontWeight: '700' }}>{banner.title}</T>
       <T variant="small">{banner.body}</T>
     </Pressable>
@@ -319,20 +333,18 @@ function BottomNav() {
   const path = usePathname();
   const router = useRouter();
   if (!profile) return null;
-  const tabs =
+  type Tab = { href: string; label: string; icon: string; badge?: number };
+  const alerts: Tab = { href: '/inbox', label: 'Alerts', icon: 'notifications', badge: unread };
+  const tabs: Tab[] =
     profile.role === 'patient'
       ? [
-          { href: '/today', label: 'Today' },
-          { href: '/medicines', label: 'Medicines' },
-          { href: '/circle', label: 'Family' },
-          { href: '/inbox', label: unread ? `Alerts (${unread})` : 'Alerts' },
-          { href: '/settings', label: 'Settings' },
+          { href: '/today', label: 'Today', icon: 'today' },
+          { href: '/medicines', label: 'Medicines', icon: 'medkit' },
+          { href: '/circle', label: 'Family', icon: 'people' },
+          alerts,
+          { href: '/settings', label: 'Settings', icon: 'settings' },
         ]
-      : [
-          { href: '/people', label: 'My people' },
-          { href: '/inbox', label: unread ? `Alerts (${unread})` : 'Alerts' },
-          { href: '/settings', label: 'Settings' },
-        ];
+      : [{ href: '/people', label: 'My people', icon: 'people' }, alerts, { href: '/settings', label: 'Settings', icon: 'settings' }];
   return (
     <SafeAreaView edges={['bottom']} style={s.nav}>
       <View style={s.navInner} accessibilityRole="tablist">
@@ -342,10 +354,23 @@ function BottomNav() {
             <Pressable
               key={t.href}
               accessibilityRole="tab"
+              accessibilityLabel={t.badge ? `${t.label} (${t.badge})` : t.label}
               accessibilityState={{ selected: on }}
               onPress={() => router.replace(t.href as never)}
-              style={[s.navBtn, on && s.navBtnOn]}
+              style={s.navBtn}
             >
+              <View>
+                <Ionicons
+                  name={(on ? t.icon : `${t.icon}-outline`) as keyof typeof Ionicons.glyphMap}
+                  size={26}
+                  color={on ? C.primary : C.faint}
+                />
+                {t.badge ? (
+                  <View style={s.navBadge}>
+                    <Text style={s.navBadgeText}>{t.badge > 9 ? '9+' : t.badge}</Text>
+                  </View>
+                ) : null}
+              </View>
               <Text style={[s.navText, on && { color: C.primary }]} numberOfLines={1}>
                 {t.label}
               </Text>
@@ -358,39 +383,39 @@ function BottomNav() {
 }
 
 const s = StyleSheet.create({
-  text: { color: C.ink, fontFamily: F.body, fontSize: 17, lineHeight: 24 },
-  title: { fontFamily: F.head, fontSize: 28, lineHeight: 34, fontWeight: '600' },
-  h2: { fontFamily: F.head, fontSize: 20, lineHeight: 26, fontWeight: '600', marginTop: 22, marginBottom: 8 },
+  text: { color: C.ink, fontFamily: F.body, fontSize: 17, lineHeight: 23, letterSpacing: -0.2 },
+  title: { fontFamily: F.head, fontSize: 32, lineHeight: 39, fontWeight: '700', letterSpacing: 0.2 },
+  h2: { fontFamily: F.head, fontSize: 21, lineHeight: 26, fontWeight: '700', marginTop: 22, marginBottom: 8 },
   body: {},
-  small: { fontSize: 14, lineHeight: 20, color: C.muted },
+  small: { fontSize: 15, lineHeight: 20, color: C.muted, letterSpacing: -0.1 },
   muted: { color: C.muted },
-  label: { fontWeight: '700', fontSize: 15, marginBottom: 6 },
+  label: { fontWeight: '600', fontSize: 15, marginBottom: 6, color: C.muted },
   screen: { flex: 1, backgroundColor: C.bg },
   scroll: { flexGrow: 1, alignItems: 'center', paddingBottom: 32 },
-  inner: { width: '100%', maxWidth: MAX_WIDTH, paddingHorizontal: 16, paddingTop: 12, alignSelf: 'center' },
-  header: { flexDirection: 'row', alignItems: 'center', marginTop: 6, marginBottom: 6, gap: 12 },
-  back: { paddingVertical: 10, alignSelf: 'flex-start', minHeight: 44 },
-  card: { backgroundColor: C.surface, borderWidth: 2, borderColor: C.line, borderRadius: 18, padding: 16, marginBottom: 12 },
+  inner: { width: '100%', maxWidth: MAX_WIDTH, paddingHorizontal: 16, paddingTop: 8, alignSelf: 'center' },
+  header: { flexDirection: 'row', alignItems: 'center', marginTop: 4, marginBottom: 6, gap: 12 },
+  back: { paddingVertical: 8, alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
+  card: { backgroundColor: C.surface, borderRadius: 14, padding: 16, marginBottom: 12 },
   btn: {
     backgroundColor: C.primary,
-    borderRadius: 14,
-    minHeight: 48,
+    borderRadius: 12,
+    minHeight: 50,
     paddingHorizontal: 18,
     paddingVertical: 12,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 10,
   },
-  btnSecondary: { backgroundColor: 'transparent', borderWidth: 2, borderColor: C.primary },
-  btnDanger: { backgroundColor: 'transparent', borderWidth: 2, borderColor: C.missed },
+  btnSecondary: { backgroundColor: C.primaryTint },
+  btnDanger: { backgroundColor: C.missedTint },
   btnQuiet: { backgroundColor: 'transparent', minHeight: 44, marginTop: 4 },
-  btnBig: { minHeight: 64, borderRadius: 18 },
-  btnText: { color: C.onPrimary, fontWeight: '700', fontSize: 17, fontFamily: F.body, textAlign: 'center' },
+  btnBig: { minHeight: 58, borderRadius: 14 },
+  btnText: { color: C.onPrimary, fontWeight: '600', fontSize: 17, fontFamily: F.body, textAlign: 'center' },
   input: {
     backgroundColor: C.surface,
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: C.line,
-    borderRadius: 12,
+    borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 17,
@@ -399,57 +424,75 @@ const s = StyleSheet.create({
     minHeight: 50,
   },
   chip: {
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: C.line,
     backgroundColor: C.surface,
     borderRadius: 999,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 8,
     minHeight: 44,
     justifyContent: 'center',
   },
   chipOn: { backgroundColor: C.primary, borderColor: C.primary },
-  chipText: { fontWeight: '700', color: C.ink, fontSize: 15, fontFamily: F.body },
+  chipText: { fontWeight: '600', color: C.ink, fontSize: 15, fontFamily: F.body },
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     backgroundColor: C.surface,
-    borderWidth: 2,
-    borderColor: C.line,
-    borderRadius: 14,
-    padding: 12,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     marginTop: 8,
     minHeight: 56,
   },
-  sw: { width: 52, height: 32, borderRadius: 16, backgroundColor: C.line, padding: 3 },
-  knob: { width: 26, height: 26, borderRadius: 13, backgroundColor: '#fff' },
+  sw: { width: 51, height: 31, borderRadius: 16, backgroundColor: '#E9E9EB', padding: 2 },
+  knob: {
+    width: 27,
+    height: 27,
+    borderRadius: 14,
+    backgroundColor: '#fff',
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 2 },
+  },
   badge: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2, alignSelf: 'flex-start' },
-  notice: { borderWidth: 2, borderRadius: 14, padding: 12, marginVertical: 8 },
+  notice: { borderLeftWidth: 4, borderRadius: 12, padding: 12, marginVertical: 8 },
   banner: {
     position: 'absolute',
     top: 8,
-    left: 10,
-    right: 10,
+    left: 8,
+    right: 8,
     zIndex: 10,
     maxWidth: MAX_WIDTH,
     alignSelf: 'center',
-    backgroundColor: C.surface,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: C.line,
+    backgroundColor: 'rgba(250, 250, 252, 0.97)',
+    borderRadius: 20,
     padding: 14,
     shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.18,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
     elevation: 6,
   },
-  nav: { backgroundColor: C.surface, borderTopWidth: 1, borderTopColor: C.line },
-  navInner: { flexDirection: 'row', maxWidth: MAX_WIDTH, width: '100%', alignSelf: 'center' },
-  navBtn: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', borderTopWidth: 3, borderTopColor: 'transparent' },
-  navBtnOn: { borderTopColor: C.primary },
-  navText: { fontWeight: '700', color: C.muted, fontSize: 14, fontFamily: F.body },
+  nav: { backgroundColor: 'rgba(249, 249, 249, 0.96)', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.hairline },
+  navInner: { flexDirection: 'row', maxWidth: MAX_WIDTH, width: '100%', alignSelf: 'center', paddingTop: 6 },
+  navBtn: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  navText: { fontWeight: '500', color: C.faint, fontSize: 11, fontFamily: F.body },
+  navBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -10,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: '#FF3B30',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  navBadgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
 });
 
 /** "Updated 8:05 PM" normally; a clear warning when the data may be out of date. */

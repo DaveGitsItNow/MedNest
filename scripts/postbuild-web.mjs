@@ -15,8 +15,8 @@ const manifest = {
   start_url: `${base}/`,
   scope: `${base}/`,
   display: 'standalone',
-  background_color: '#F3F6FC',
-  theme_color: '#163FA0',
+  background_color: '#F2F2F7',
+  theme_color: '#F2F2F7',
   icons: [
     { src: `${base}/icon-192.png`, sizes: '192x192', type: 'image/png' },
     { src: `${base}/icon-512.png`, sizes: '512x512', type: 'image/png' },
@@ -30,12 +30,16 @@ const tags = [
   '<meta name="apple-mobile-web-app-capable" content="yes">',
   '<meta name="mobile-web-app-capable" content="yes">',
   '<meta name="apple-mobile-web-app-title" content="MedNest">',
-  '<meta name="theme-color" content="#163FA0">',
+  '<meta name="theme-color" content="#F2F2F7">',
+  '<meta name="apple-mobile-web-app-status-bar-style" content="default">',
   '<meta name="robots" content="noindex">',
   `<meta name="mednest-commit" content="${commit}">`,
 ].join('\n    ');
 
 let html = readFileSync(indexPath, 'utf8');
+// Full-screen on iPhone (content under the status bar area is handled by safe-area padding).
+html = html.replace(/<meta name="viewport"[^>]*>/, '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">');
+if (!html.includes('name="viewport"')) html = html.replace('</head>', '    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n  </head>');
 if (!html.includes('manifest.webmanifest')) html = html.replace('</head>', `    ${tags}\n  </head>`);
 html = html.replace(/<title>[^<]*<\/title>/, '<title>MedNest</title>');
 writeFileSync(indexPath, html);

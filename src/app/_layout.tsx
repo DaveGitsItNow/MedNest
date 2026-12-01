@@ -4,6 +4,7 @@ import React, { useEffect } from 'react';
 import { Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { DeviceFrame } from '@/components/DeviceFrame';
 import { C } from '@/components/theme';
 import { Card, Loading, Logo, T } from '@/components/ui';
 import { NotificationsProvider } from '@/lib/notifications';
@@ -14,15 +15,25 @@ import { isConfigured } from '@/lib/supabase';
 const PUBLIC = ['/welcome', '/sign-in', '/sign-up', '/join', '/about', '/survey', '/privacy', '/labels'];
 const AUTH_ONLY_ENTRY = ['/', '/welcome', '/sign-in', '/sign-up'];
 
-function useWebFonts() {
+/** iPhone look: the system font needs no download; tint the browser and status bar. */
+function useWebChrome() {
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-    if (document.getElementById('mednest-fonts')) return;
-    const link = document.createElement('link');
-    link.id = 'mednest-fonts';
-    link.rel = 'stylesheet';
-    link.href = 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fredoka:wght@500;600&display=swap';
-    document.head.appendChild(link);
+    const meta = (name: string, content: string) => {
+      let m = document.querySelector(`meta[name="${name}"]`) as HTMLMetaElement | null;
+      if (!m) {
+        m = document.createElement('meta');
+        m.name = name;
+        document.head.appendChild(m);
+      }
+      m.content = content;
+    };
+    meta('theme-color', C.bg);
+    document.body.style.backgroundColor = C.bg;
+    // Smooth, native-feeling scrolling and no grey flash on tap.
+    const style = document.createElement('style');
+    style.textContent = '* { -webkit-tap-highlight-color: transparent; } html, body { overscroll-behavior-y: none; -webkit-font-smoothing: antialiased; }';
+    document.head.appendChild(style);
   }, []);
 }
 
@@ -73,19 +84,21 @@ function NotConfigured() {
 }
 
 export default function RootLayout() {
-  useWebFonts();
+  useWebChrome();
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      {isConfigured ? (
-        <SessionProvider>
-          <NotificationsProvider>
-            <Gate />
-          </NotificationsProvider>
-        </SessionProvider>
-      ) : (
-        <NotConfigured />
-      )}
+      <DeviceFrame>
+        {isConfigured ? (
+          <SessionProvider>
+            <NotificationsProvider>
+              <Gate />
+            </NotificationsProvider>
+          </SessionProvider>
+        ) : (
+          <NotConfigured />
+        )}
+      </DeviceFrame>
     </SafeAreaProvider>
   );
 }
