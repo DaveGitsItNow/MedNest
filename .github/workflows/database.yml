@@ -54,13 +54,12 @@ jobs:
       - name: Set up push keys
         if: steps.creds.outputs.ready == 'true'
         run: node scripts/push-setup.mjs
-      - uses: supabase/setup-cli@v1
-        if: steps.creds.outputs.ready == 'true'
-        with:
-          version: latest
       - name: Deploy push sender
         if: steps.creds.outputs.ready == 'true'
-        run: supabase functions deploy send-push --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes
+        # The CLI comes from npm (no GitHub API lookup, so no rate limit); retried once if the download hiccups.
+        run: |
+          deploy() { npx --yes supabase@2 functions deploy send-push --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes; }
+          deploy || { sleep 20; deploy; }
       - name: Check the push sender answers
         if: steps.creds.outputs.ready == 'true'
         run: |
