@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { SlotCard } from '@/components/DoseDay';
 import { C } from '@/components/theme';
+import { GetStarted } from '@/components/GetStarted';
 import { Button, Card, Header, Loading, Notice, Screen, SyncNote, T } from '@/components/ui';
 import { buildDay, daySummary, useMyLinks, usePatientData, useTick } from '@/lib/data';
 import { useNotifications } from '@/lib/notifications';
@@ -47,6 +48,7 @@ export default function Today() {
     <Screen>
       <Header title={`${greet}, ${profile.display_name}`} sub={longDate(now.date)} />
       <SyncNote lastSync={lastSync} offline={offline} onRetry={reload} />
+      <GetStarted role="patient" hasMedicines={meds.some((m) => m.active)} hasFamily={asPatient.length > 0} />
       {error && !offline ? <Notice kind="error">{error}</Notice> : null}
 
       {nudge ? (

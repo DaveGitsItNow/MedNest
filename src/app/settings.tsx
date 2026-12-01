@@ -12,6 +12,7 @@ import {
   type DeviceDelivery,
   type DeviceNotifyState,
 } from '@/lib/notifications';
+import { KEY_TEST, setFlag } from '@/components/GetStarted';
 import { zoneName } from '@/lib/data';
 import { useSession } from '@/lib/session';
 import { errorText, supabase } from '@/lib/supabase';
@@ -116,6 +117,7 @@ function DeviceNotifications({ userId }: { userId: string }) {
             setTestMsg(null);
             try {
               await sendTestNotification();
+              setFlag(KEY_TEST);
               setTestMsg('Test queued. It should arrive within about a minute. Lock the phone or switch apps to see it.');
               setTimeout(refresh, 75000);
             } catch (err) {

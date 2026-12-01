@@ -34,7 +34,16 @@ export function DeviceFrame({ children }: { children: React.ReactNode }) {
   const { width, height } = useWindowDimensions();
   const [off, setOff] = useState(readOptOut);
   const clock = useClock();
-  const framed = Platform.OS === 'web' && !off && width >= 900 && height >= 640;
+  // The printable practice-label sheet is shown full-page so it prints cleanly.
+  const printable = typeof window !== 'undefined' && /\/labels\/?$/.test(window.location.pathname);
+  const framed = Platform.OS === 'web' && !off && !printable && width >= 900 && height >= 640;
+  useEffect(() => {
+    if (!framed || typeof document === 'undefined') return;
+    const style = document.createElement('style');
+    style.textContent = '* { scrollbar-width: none; } *::-webkit-scrollbar { display: none; }';
+    document.head.appendChild(style);
+    return () => style.remove();
+  }, [framed]);
   if (!framed) return <>{children}</>;
 
   const scale = Math.min(1, (height - 40) / (H + BEZEL * 2));

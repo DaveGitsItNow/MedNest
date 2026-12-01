@@ -191,6 +191,7 @@ export function Chip({ label, on, onPress, radio }: { label: string; on: boolean
   return (
     <Pressable
       accessibilityRole={radio ? 'radio' : 'checkbox'}
+      accessibilityLabel={label}
       accessibilityState={radio ? { selected: on, checked: on } : { checked: on }}
       onPress={onPress}
       style={[s.chip, on && s.chipOn]}

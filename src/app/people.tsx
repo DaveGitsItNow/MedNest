@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { C } from '@/components/theme';
 import { Badge, Button, Card, Header, Loading, Notice, Screen, T } from '@/components/ui';
 import { buildDay, daySummary, useMyLinks, usePatientData, useTick, type LinkWithPeople } from '@/lib/data';
+import { GetStarted } from '@/components/GetStarted';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { zonedNow } from '@/lib/time';
@@ -49,6 +50,7 @@ export default function People() {
   return (
     <Screen>
       <Header title="My people" sub={`Signed in as ${profile.display_name}`} />
+      {!loading ? <GetStarted role="caregiver" hasMedicines={false} hasFamily={asCaregiver.length > 0} /> : null}
       {error ? <Notice kind="error">{error}</Notice> : null}
       {loading ? <Loading /> : null}
       {active.map((l) => (
