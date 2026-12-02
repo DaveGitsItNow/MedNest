@@ -294,7 +294,7 @@ export default function Survey() {
       ) : null}
 
       <Field
-        label="Anything else? (one line, optional)"
+        label="Anything else? (one line, optional). We may quote it anonymously in a class presentation, so please leave out names."
         value={comment}
         onChangeText={setComment}
         maxLength={280}

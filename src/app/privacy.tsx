@@ -34,7 +34,7 @@ export default function Privacy() {
         <P>• Medicines you choose to add, and when doses were confirmed, undone or missed.</P>
         <P>• Your family circle: who you invited, what each person may do, and every change, with names, so everyone can see who did what.</P>
         <P>• If you turn on notifications, an address your phone gives us so alerts can reach it.</P>
-        <P>• Anonymous test measurements: how long adding a medicine took and how well a scan was read, and your survey answers. These carry no name, no medicine and no label text.</P>
+        <P>• Anonymous test measurements: how long adding a medicine took and how well a scan was read, and your survey answers. These carry no name, no medicine and no label text. A comment you write may be quoted anonymously in a class presentation.</P>
       </Section>
 
       <Section title="What it doesn’t keep">
