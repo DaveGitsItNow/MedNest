@@ -44,6 +44,7 @@ export default function Start() {
         <T>• Your answers are anonymous. They carry a code from this phone, not your name.</T>
         <T>• Please use the same phone for the whole study.</T>
         <T>• You can stop at any time.</T>
+        <T>• MedNest is a pre-release test. Please don’t share screenshots or the link publicly.</T>
         <T>• MedNest is a test app. It does not give medical advice, and interaction checks are simulated.</T>
         {study ? (
           <T variant="small" style={{ marginTop: 8 }}>
