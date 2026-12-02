@@ -59,6 +59,7 @@ const groups = await q(`select g.question, g.answer, count(*)::int as n
     ('Family lives', f.family_distance), ('Comfort with apps (1–5)', f.tech_comfort::text),
     ('Tried a medicine app', f.tried_app), ('Why stopped or never started', f.app_barrier),
     ('How they know the inviter', f.invite_relation),
+    ('Recruiting channel', case when f.study_id ~ '^[A-Z0-9]{1,8}-[A-HJ-NP-Z2-9]{6}$' and f.study_id not like 'S-%' then split_part(f.study_id, '-', 1) end),
     ('Network', case when f.invite_relation in ('family', 'close_friend') then 'close network' when f.invite_relation is not null then 'arm’s length' end)) as g(question, answer)
   where f.stage = 'before' and g.answer is not null and ${REAL} group by 1, 2 order by 1, 3 desc`);
 // Close-network vs arm's-length testers (by how they know whoever invited them), paired with the after-survey.

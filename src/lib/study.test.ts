@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanCode, newStudyId, studyTasks } from './study.ts';
+import { cleanChannel, cleanCode, newStudyId, studyTasks } from './study.ts';
 
 test('participant codes from the link are cleaned, odd ones dropped', () => {
   assert.equal(cleanCode(' p07 '), 'P07');
@@ -42,4 +42,15 @@ test('scan steps point to practice labels unless the tester opted into real medi
   assert.match(off.sub, /practice label/i);
   assert.doesNotMatch(off.sub, /own bottle/i);
   assert.match(on.sub, /own bottle/i);
+});
+
+test('a channel in the link prefixes a private ID, so many people can share one link', () => {
+  assert.equal(cleanChannel(' josie '), 'JOSIE');
+  assert.equal(cleanChannel('S'), null);
+  assert.equal(cleanChannel('has-dash'), null);
+  assert.equal(cleanChannel('NINECHARS'), null);
+  const a = newStudyId(Math.random, 'JOSIE');
+  assert.match(a, /^JOSIE-[A-HJ-NP-Z2-9]{6}$/);
+  assert.match(a, /^[A-Za-z0-9-]{1,24}$/);
+  assert.notEqual(a, newStudyId(Math.random, 'JOSIE'));
 });

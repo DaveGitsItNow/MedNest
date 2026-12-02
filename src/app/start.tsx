@@ -6,18 +6,18 @@ import { useSession } from '@/lib/session';
 import { setReal, startStudy, STUDY_END_LABEL, type StudyState } from '@/lib/study';
 import { useStudy } from '@/lib/useStudy';
 
-// The study link: /start (or /start?p=P07 with a participant code). Turns on
+// The study link: /start (or /start?p=P07 with one person's code, or /start?c=JOSIE with a channel shared by many people). Turns on
 // study mode on this phone only, then asks the 1-minute grouping questions.
 export default function Start() {
-  const params = useLocalSearchParams<{ p?: string }>();
+  const params = useLocalSearchParams<{ p?: string; c?: string }>();
   const router = useRouter();
   const { session } = useSession();
   const [study, setStudy] = useState<StudyState | null>(null);
   const live = useStudy();
 
   useEffect(() => {
-    setStudy(startStudy(params.p));
-  }, [params.p]);
+    setStudy(startStudy(params.p, params.c));
+  }, [params.p, params.c]);
 
   return (
     <Screen nav={false}>

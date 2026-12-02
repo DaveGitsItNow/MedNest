@@ -31,10 +31,17 @@ export function cleanCode(raw: unknown): string | null {
   return /^[A-Z0-9-]{1,20}$/.test(s) ? s : null;
 }
 
+/** A recruiting channel from the link (?c=JOSIE): letters and digits only, up to 8. "S" is reserved. */
+export function cleanChannel(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const s = raw.trim().toUpperCase();
+  return /^[A-Z0-9]{1,8}$/.test(s) && s !== 'S' ? s : null;
+}
+
 /** A random anonymous ID like "S-K7Q3XP" (no 0/O or 1/I, so it can be read aloud). */
-export function newStudyId(rand: () => number = Math.random): string {
+export function newStudyId(rand: () => number = Math.random, channel?: string | null): string {
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let out = 'S-';
+  let out = `${channel ?? 'S'}-`;
   for (let i = 0; i < 6; i++) out += A[Math.floor(rand() * A.length) % A.length];
   return out;
 }
@@ -70,9 +77,10 @@ function write(v: StudyState | null) {
 }
 
 /** Joins the study on this phone. A code in the link wins; otherwise an existing ID is kept. */
-export function startStudy(code?: string | null): StudyState {
+export function startStudy(code?: string | null, channel?: string | null): StudyState {
   const cur = readStudy();
-  const id = cleanCode(code) ?? cur?.id ?? newStudyId();
+  // ?p= is one person's exact code. ?c= is a channel shared by many people: each phone still gets its own ID, prefixed with the channel.
+  const id = cleanCode(code) ?? cur?.id ?? newStudyId(Math.random, cleanChannel(channel));
   const next: StudyState = cur && cur.id === id ? { ...cur, ended: false } : { id, joinedAt: new Date().toISOString(), solo: false, real: false, ended: false, flags: {} };
   write(next);
   return next;
