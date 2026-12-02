@@ -104,7 +104,7 @@ export function SlotCard({
           </T>
           {zone ? <T variant="small">{zone.trim()}</T> : null}
         </View>
-        <Badge kind={b.kind} text={b.text} />
+        {hero && slot.status === 'later' ? null : <Badge kind={b.kind} text={b.text} />}
       </View>
       <View style={{ marginTop: 8, gap: 2 }}>
         {slot.meds.map(({ med, event }) => (
