@@ -1,9 +1,10 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 
-import { Button, Card, Logo, Screen, T } from '@/components/ui';
+import { Button, Card, Logo, Screen, T, Toggle } from '@/components/ui';
 import { useSession } from '@/lib/session';
-import { startStudy, STUDY_END_LABEL, type StudyState } from '@/lib/study';
+import { setReal, startStudy, STUDY_END_LABEL, type StudyState } from '@/lib/study';
+import { useStudy } from '@/lib/useStudy';
 
 // The study link: /start (or /start?p=P07 with a participant code). Turns on
 // study mode on this phone only, then asks the 1-minute grouping questions.
@@ -12,6 +13,7 @@ export default function Start() {
   const router = useRouter();
   const { session } = useSession();
   const [study, setStudy] = useState<StudyState | null>(null);
+  const live = useStudy();
 
   useEffect(() => {
     setStudy(startStudy(params.p));
@@ -48,6 +50,19 @@ export default function Start() {
             Your study code: {study.id}
           </T>
         ) : null}
+      </Card>
+
+      <Card>
+        <T variant="h2" style={{ marginTop: 0 }}>
+          Medicines
+        </T>
+        <T>You’ll use made-up practice medicines, so nothing about your own health is needed.</T>
+        <Toggle
+          label="Use my own medicines instead"
+          sub="Optional. You still choose each time whether to save a scanned medicine."
+          value={!!live?.real}
+          onChange={setReal}
+        />
       </Card>
 
       <Button title="Start: 1-minute questions" big onPress={() => router.push('/survey?stage=before')} />

@@ -34,3 +34,12 @@ test('steps tick from what the app saw, or by hand', () => {
   const done = Object.fromEntries(t.map((x) => [x.key, x.done]));
   assert.deepEqual(done, { before: true, scan: false, typed: true, family: true, alerts: true, confirm: false, activity: false, after: false });
 });
+
+test('scan steps point to practice labels unless the tester opted into real medicines', () => {
+  const facts = { hasFamily: false, testSent: false };
+  const off = studyTasks('patient', { solo: true, flags: {} }, facts).find((t) => t.key === 'scan')!;
+  const on = studyTasks('patient', { solo: true, real: true, flags: {} }, facts).find((t) => t.key === 'scan')!;
+  assert.match(off.sub, /practice label/i);
+  assert.doesNotMatch(off.sub, /own bottle/i);
+  assert.match(on.sub, /own bottle/i);
+});

@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 
-import { setManual, setSolo, STUDY_END_LABEL, studyTasks, type StudyState } from '@/lib/study';
+import { setManual, setReal, setSolo, STUDY_END_LABEL, studyTasks, type StudyState } from '@/lib/study';
 import { C } from './theme';
 import { Button, Card, T, Toggle } from './ui';
 
@@ -39,6 +39,12 @@ export function StudyTasks({
         sub="Skips the steps that need a family member"
         value={study.solo}
         onChange={setSolo}
+      />
+      <Toggle
+        label="Use my own medicines"
+        sub={study.real ? 'On: scan your own bottles. You still choose each time whether to save.' : 'Off: the study uses made-up practice medicines'}
+        value={study.real}
+        onChange={setReal}
       />
       <View style={{ marginTop: 8 }}>
         {tasks.map((t, i) => (

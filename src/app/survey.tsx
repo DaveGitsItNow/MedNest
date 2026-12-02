@@ -79,6 +79,28 @@ const DISTANCE: Opt<'same_home' | 'nearby' | 'far' | 'na'>[] = [
   { v: 'far', label: 'An hour or more away' },
   { v: 'na', label: 'No family involved' },
 ];
+const TRIED: Opt<'using' | 'stopped' | 'never'>[] = [
+  { v: 'using', label: 'Yes, I use one now' },
+  { v: 'stopped', label: 'Yes, but I stopped' },
+  { v: 'never', label: 'No, never' },
+];
+const BARRIER: Opt<string>[] = [
+  { v: 'too_complicated', label: 'Too complicated' },
+  { v: 'too_many_alerts', label: 'Too many alerts' },
+  { v: 'didnt_help', label: 'It didn’t help' },
+  { v: 'family_didnt_use', label: 'Family didn’t use it' },
+  { v: 'privacy', label: 'Privacy worries' },
+  { v: 'cost', label: 'Cost' },
+  { v: 'forgot', label: 'I forgot to use it' },
+  { v: 'no_need', label: 'Didn’t think I needed one' },
+  { v: 'other', label: 'Something else' },
+];
+const INVITE: Opt<'family' | 'close_friend' | 'acquaintance' | 'found'>[] = [
+  { v: 'family', label: 'Family' },
+  { v: 'close_friend', label: 'A close friend' },
+  { v: 'acquaintance', label: 'Someone I know a little' },
+  { v: 'found', label: 'I found it myself' },
+];
 const PAY: Opt<'yes' | 'maybe' | 'no'>[] = [
   { v: 'yes', label: 'Yes' },
   { v: 'maybe', label: 'Maybe' },
@@ -110,7 +132,7 @@ export default function Survey() {
     const { error: e } = await supabase.from('pilot_feedback').insert({
       stage: before ? 'before' : 'after',
       ...(sid ? { study_id: sid } : {}),
-      ...a,
+      ...Object.fromEntries(Object.entries(a).filter(([, v]) => v !== undefined)),
       ...(before && methods.length ? { current_methods: methods } : {}),
       comment: comment.trim() || null,
     });
@@ -177,6 +199,18 @@ export default function Survey() {
                 ))}
               </View>
             </View>
+            <Pick q="Have you tried a medicine app?" opts={TRIED} value={val('tried_app')} onChange={(v) => {
+              set('tried_app')(v);
+              if (v === 'using') set('app_barrier')(undefined);
+            }} />
+            {val('tried_app') === 'stopped' || val('tried_app') === 'never' ? (
+              <Pick
+                q={val('tried_app') === 'stopped' ? 'Why did you stop?' : 'Why haven’t you started?'}
+                opts={BARRIER}
+                value={val('app_barrier')}
+                onChange={set('app_barrier')}
+              />
+            ) : null}
             <Pick
               q="How often is a dose missed or doubled up, in your family?"
               opts={[
@@ -189,6 +223,7 @@ export default function Survey() {
               value={val('missed_frequency')}
               onChange={set('missed_frequency')}
             />
+            <Pick q="How do you know the person who invited you?" opts={INVITE} value={val('invite_relation')} onChange={set('invite_relation')} />
           </>
         ) : (
           <>

@@ -388,6 +388,10 @@ insert into pilot_feedback (stage, study_id, role) values ('before', 'P07', 'car
 select t_fails($$insert into pilot_feedback (stage, study_id, role) values ('before', 'bad id!', 'patient')$$);
 select t_fails($$insert into pilot_feedback (stage, role, age_band) values ('before', 'patient', '90s')$$);
 select t_fails($$insert into pilot_feedback (stage, role, family_distance) values ('before', 'patient', 'moon')$$);
+insert into pilot_feedback (stage, study_id, tried_app, app_barrier, invite_relation) values ('before', 'P08', 'stopped', 'too_many_alerts', 'acquaintance');
+select t_fails($$insert into pilot_feedback (stage, study_id, tried_app) values ('before', 'P09', 'sometimes')$$);
+select t_fails($$insert into pilot_feedback (stage, study_id, app_barrier) values ('before', 'P09', 'boredom')$$);
+select t_fails($$insert into pilot_feedback (stage, study_id, invite_relation) values ('before', 'P09', 'stranger')$$);
 insert into app_feedback (study_id, screen, device, kind, message) values ('S-K7Q3XP', '/today', 'iphone', 'confusing', 'Where is the undo?');
 select t_fails($$insert into app_feedback (message) values ('   ')$$);
 select t_fails($$insert into app_feedback (kind, message) values ('rant', 'x')$$);
@@ -395,6 +399,7 @@ select t_fails('select * from app_feedback');
 select t_fails('select * from study_participants');
 select t_fails('select join_study()');
 reset role;
+select t_eq((select count(*) from pilot_feedback where study_id = 'P08' and invite_relation = 'acquaintance'), 1, 'medicine-app history and how the tester knows the inviter are stored');
 select t_eq((select count(*) from pilot_feedback where study_id = 'S-K7Q3XP' and age_band = '65_74' and family_distance = 'far'), 1,
             'grouping answers are stored with the anonymous study code');
 select t_eq((select count(*) from app_feedback where screen = '/today'), 1, 'feedback notes are stored (and unreadable from the app)');

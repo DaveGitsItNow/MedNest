@@ -7,6 +7,8 @@ import { BackLink, Button, Card, Notice, Screen, T } from '@/components/ui';
 import { linesFromTsv, readLabel } from '@/lib/label';
 import { readPhoto, warmUpReader } from '@/lib/ocr';
 import { setPendingScan } from '@/lib/scanSession';
+import { setReal } from '@/lib/study';
+import { useStudy } from '@/lib/useStudy';
 
 /**
  * Scan it. Confirm it. Done.
@@ -15,6 +17,8 @@ import { setPendingScan } from '@/lib/scanSession';
  */
 export default function Scan() {
   const router = useRouter();
+  const study = useStudy();
+  const practiceOnly = !!study && !study.real;
   const params = useLocalSearchParams<{ patient?: string }>();
   const camera = useRef<HTMLInputElement | null>(null);
   const library = useRef<HTMLInputElement | null>(null);
@@ -104,6 +108,16 @@ export default function Scan() {
             <T variant="small">• On a round bottle, turn it so the medicine name and directions face you.</T>
           </Card>
           {error ? <Notice kind="error">{error}</Notice> : null}
+          {practiceOnly ? (
+            <Card>
+              <T style={{ fontWeight: '700' }}>Practice medicines for this study</T>
+              <T variant="small">
+                Open the practice labels on another screen (or print them), then take a photo of one here. Nothing real is needed.
+              </T>
+              <Button title="Show practice labels" kind="secondary" onPress={() => router.push('/labels')} />
+              <Button title="I’d like to use my own bottle" kind="quiet" onPress={() => setReal(true)} />
+            </Card>
+          ) : null}
           <Button title="Take a photo" big onPress={() => camera.current?.click()} />
           <Button title="Choose a photo" kind="secondary" onPress={() => library.current?.click()} />
           <Button
@@ -111,7 +125,7 @@ export default function Scan() {
             kind="quiet"
             onPress={() => router.replace({ pathname: '/medicine', params: params.patient ? { patient: params.patient } : {} })}
           />
-          <Button title="No bottle handy? Use practice labels" kind="quiet" onPress={() => router.push('/labels')} />
+          {!practiceOnly ? <Button title="No bottle handy? Use practice labels" kind="quiet" onPress={() => router.push('/labels')} /> : null}
           <T variant="small" style={{ marginTop: 12 }}>
             The photo is read on this device and is never uploaded or kept. Only what you confirm is saved, and only if you choose to add it.
           </T>

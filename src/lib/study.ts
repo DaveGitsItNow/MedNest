@@ -14,6 +14,8 @@ export interface StudyState {
   id: string;
   joinedAt: string;
   solo: boolean;
+  /** The tester chose to use their own medicines. Off by default: the study uses practice medicines. */
+  real: boolean;
   /** Set when the tester chose to keep using MedNest after the study. */
   ended: boolean;
   flags: Partial<Record<StudyFlag | string, true>>;
@@ -50,7 +52,7 @@ export function readStudy(): StudyState | null {
   if (!st) return null;
   try {
     const v = JSON.parse(st.getItem(KEY) ?? 'null');
-    return v && typeof v.id === 'string' ? { solo: false, ended: false, flags: {}, ...v } : null;
+    return v && typeof v.id === 'string' ? { solo: false, real: false, ended: false, flags: {}, ...v } : null;
   } catch {
     return null;
   }
@@ -71,7 +73,7 @@ function write(v: StudyState | null) {
 export function startStudy(code?: string | null): StudyState {
   const cur = readStudy();
   const id = cleanCode(code) ?? cur?.id ?? newStudyId();
-  const next: StudyState = cur && cur.id === id ? { ...cur, ended: false } : { id, joinedAt: new Date().toISOString(), solo: false, ended: false, flags: {} };
+  const next: StudyState = cur && cur.id === id ? { ...cur, ended: false } : { id, joinedAt: new Date().toISOString(), solo: false, real: false, ended: false, flags: {} };
   write(next);
   return next;
 }
@@ -88,6 +90,11 @@ export function setStudyFlag(flag: StudyFlag, on = true) {
 export function setSolo(solo: boolean) {
   const cur = readStudy();
   if (cur) write({ ...cur, solo });
+}
+
+export function setReal(real: boolean) {
+  const cur = readStudy();
+  if (cur) write({ ...cur, real });
 }
 
 /** The tester chose to keep using MedNest: study screens go away. */
@@ -128,7 +135,7 @@ export interface StudyTask {
  */
 export function studyTasks(
   role: 'patient' | 'caregiver',
-  s: Pick<StudyState, 'solo' | 'flags'>,
+  s: Pick<StudyState, 'solo' | 'flags'> & { real?: boolean },
   facts: { hasFamily: boolean; testSent: boolean },
 ): StudyTask[] {
   const f = (k: string) => !!s.flags[k];
@@ -136,7 +143,7 @@ export function studyTasks(
     role === 'patient'
       ? [
           { key: 'before', title: 'Answer the 1-minute questions', sub: 'So we know your situation', done: f('before'), family: false, href: '/survey?stage=before' },
-          { key: 'scan', title: 'Scan a medicine or supplement label', sub: 'Use your own bottle, or a practice label', done: f('scan'), family: false, href: '/scan' },
+          { key: 'scan', title: 'Scan a medicine or supplement label', sub: s.real ? 'Your own bottle, or a practice label' : 'Use a practice label (Medicines → practice labels)', done: f('scan'), family: false, href: '/scan' },
           { key: 'typed', title: 'Type in a medicine', sub: 'To compare with scanning', done: f('typed'), family: false, href: '/medicine' },
           { key: 'family', title: 'Invite a family member', sub: 'Send them a link by text or email', done: facts.hasFamily, family: true, href: '/circle' },
           { key: 'alerts', title: 'Turn on alerts and send a test', sub: 'In Settings; check it arrives', done: facts.testSent, family: false, href: '/settings' },
@@ -148,7 +155,7 @@ export function studyTasks(
           { key: 'before', title: 'Answer the 1-minute questions', sub: 'So we know your situation', done: f('before'), family: false, href: '/survey?stage=before' },
           { key: 'family', title: 'Join your family member’s circle', sub: 'Use the link or code they sent', done: facts.hasFamily, family: true, href: '/join' },
           { key: 'alerts', title: 'Turn on alerts and send a test', sub: 'In Settings; check it arrives', done: facts.testSent, family: false, href: '/settings' },
-          { key: 'scan', title: 'Scan a label for them', sub: 'Their bottle, or a practice label', done: f('scan'), family: true, href: '/people' },
+          { key: 'scan', title: 'Scan a label for them', sub: s.real ? 'Their bottle, or a practice label' : 'Use a practice label', done: f('scan'), family: true, href: '/people' },
           { key: 'family_edit', title: 'Add or change one of their medicines', sub: 'They see who made the change', done: f('family_edit'), family: true, href: '/people' },
           { key: 'activity', title: 'Look at their activity history', sub: 'Who changed what, and when', done: f('activity'), family: true, href: '/people' },
           { key: 'after', title: 'Answer the 3-minute survey', sub: `Any time before ${STUDY_END_LABEL}`, done: f('after'), family: false, href: '/survey' },

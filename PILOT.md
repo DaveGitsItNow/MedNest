@@ -14,13 +14,14 @@ Your answers are anonymous: they carry a code from your phone, not your name. Pl
 
 - **iPhone:** open the link in **Safari**, tap **Share → Add to Home Screen**, then open MedNest from the new icon. iPhones only allow notifications for apps opened this way.
 - **Android or computer:** open the link in Chrome.
-- **Real medicines are optional.** After each scan you choose **Add to my medicines** or **Just testing the scan**; with the second, nothing about the medicine is saved. No bottle handy? Scan the practice labels: https://davegitsitnow.github.io/MedNest/labels
+- **Practice medicines are the default.** The study uses made-up medicines, so nothing about your health is needed. Open the practice labels on another screen (or print them) and scan one: https://davegitsitnow.github.io/MedNest/labels
+- **Your own medicines are optional.** Switch on **Use my own medicines** in the study card (or on the first study screen) to scan your own bottles. After each scan you choose **Add to my medicines** or **Just testing the scan**; with the second, nothing about the medicine is saved.
 - MedNest doesn't give medical advice. Keep following your doctor's and pharmacist's directions. How your information is used: https://davegitsitnow.github.io/MedNest/privacy
 
 ## If you take medicines
 
 1. Create an account (choose **I take medicines**).
-2. **Medicines → Scan a label.** Photograph a prescription bottle, then a supplement. Check every field (anything unclear is marked **Please check**) and choose **Add** or **Just testing**.
+2. **Medicines → Scan a label.** Photograph a practice label (a prescription one, then a supplement), or your own bottles if you switched that on. Check every field (anything unclear is marked **Please check**) and choose **Add** or **Just testing**.
 3. Add one medicine by typing it in, so we can compare the two.
 4. Invite a family member by text, turn on alerts, and send yourself a test alert (Settings).
 5. When your family member's request arrives, approve it with missed-dose alerts on.

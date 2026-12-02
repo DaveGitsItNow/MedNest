@@ -56,8 +56,17 @@ const comments = await q(`select created_at::date as day, stage, coalesce(role, 
 // Who took part: the grouping ("bucket") questions from the before-survey.
 const groups = await q(`select g.question, g.answer, count(*)::int as n
   from public.pilot_feedback f, lateral (values ('Role', f.role), ('Age', f.age_band), ('Phone', f.device),
-    ('Family lives', f.family_distance), ('Comfort with apps (1–5)', f.tech_comfort::text)) as g(question, answer)
+    ('Family lives', f.family_distance), ('Comfort with apps (1–5)', f.tech_comfort::text),
+    ('Tried a medicine app', f.tried_app), ('Why stopped or never started', f.app_barrier),
+    ('How they know the inviter', f.invite_relation),
+    ('Network', case when f.invite_relation in ('family', 'close_friend') then 'close network' when f.invite_relation is not null then 'arm’s length' end)) as g(question, answer)
   where f.stage = 'before' and g.answer is not null and ${REAL} group by 1, 2 order by 1, 3 desc`);
+// Close-network vs arm's-length testers (by how they know whoever invited them), paired with the after-survey.
+const byNetwork = await q(`select coalesce(case when b.invite_relation in ('family', 'close_friend') then 'close network'
+    when b.invite_relation is not null then 'arm’s length' end, 'not said') as network, count(*)::int as n,
+  round(avg(a.ease), 1) as ease, round(avg(a.peace_of_mind), 1) as family_value, round(avg(a.likely_to_use), 1) as adoption
+  from public.pilot_feedback a join public.pilot_feedback b on b.study_id = a.study_id and b.stage = 'before'
+  where a.stage = 'after' and a.study_id is not null and coalesce(a.study_id, '') not like 'E2E%' group by 1 order by 2 desc`);
 const byRole = await q(`select coalesce(role, 'not said') as role, count(*)::int as n,
   round(avg(ease), 1) as ease, round(avg(peace_of_mind), 1) as family_value, round(avg(likely_to_use), 1) as adoption,
   count(*) filter (where independent = 'yes')::int as on_own, count(*) filter (where independent is not null)::int as answered
@@ -100,6 +109,9 @@ const out = [
   '',
   ...table(['Group', 'Responses', 'Ease', 'Family value', 'Would keep using', 'Set up without help'],
     byRole.map((r) => [r.role, r.n, r.ease, r.family_value, r.adoption, pct(r.on_own, r.answered)])),
+  '',
+  ...table(['Network (before-survey answer)', 'Paired responses', 'Ease', 'Family value', 'Would keep using'],
+    byNetwork.map((r) => [r.network, r.n, r.ease, r.family_value, r.adoption])),
   '',
   '### Price (per person per month)',
   ...table(['Price', 'Yes', 'Maybe', 'No'], prices.map((p) => [p.price, p.yes, p.maybe, p.no])),
