@@ -58,7 +58,7 @@ jobs:
         if: steps.creds.outputs.ready == 'true'
         # The CLI comes from npm (no GitHub API lookup, so no rate limit); retried once if the download hiccups.
         run: |
-          deploy() { npx --yes supabase@2 functions deploy send-push --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes; }
+          deploy() { npx --yes supabase@latest functions deploy send-push --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes; }
           deploy || { sleep 20; deploy; }
       - name: Check the push sender answers
         if: steps.creds.outputs.ready == 'true'
