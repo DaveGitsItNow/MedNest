@@ -6,7 +6,7 @@
 // and after survey answers and scan timings without linking them to an account.
 // Pure functions plus localStorage, so the rules can be unit tested in Node.
 
-export const STUDY_END_LABEL = 'Monday, Dec 7';
+export const STUDY_END_LABEL = 'Sunday, Dec 6';
 
 export type StudyFlag = 'before' | 'scan' | 'typed' | 'confirm' | 'activity' | 'family_edit' | 'after';
 
