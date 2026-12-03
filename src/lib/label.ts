@@ -262,3 +262,18 @@ export function compareToReading(r: LabelReading, final: { name: string; strengt
     times: status(r.doseTimes.value, final.doseTimes.length, JSON.stringify([...(r.doseTimes.value ?? [])].sort()) === JSON.stringify([...final.doseTimes].sort())),
   } as const;
 }
+
+/**
+ * Which of the details that matter for safety were not read clearly from the photo (shown in plain words).
+ * Before a scanned medicine is saved the person must confirm they checked it against the label; this
+ * says how many of those fields need a second look. Strength and directions are optional on the form,
+ * so a missing one is not counted as a problem, but a partly read one is.
+ */
+export function unclearFields(r: LabelReading): string[] {
+  const out: string[] = [];
+  if (r.name.status !== 'found') out.push('name');
+  if (r.strength.status === 'check') out.push('strength');
+  if (r.unitsPerDose.status !== 'found') out.push('how many at each dose');
+  if (r.directions.status === 'check') out.push('directions');
+  return out;
+}

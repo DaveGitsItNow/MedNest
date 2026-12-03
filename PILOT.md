@@ -1,6 +1,6 @@
 # MedNest testing round: tester guide
 
-Thank you for helping test MedNest. Testing runs **from Thursday, Dec 3 at 5 PM Pacific to Monday, Dec 7 at 1 PM Pacific**. It takes about 40 minutes in total, at your own pace. You'll need your own phone, and ideally a family member on theirs (you can also test on your own).
+Thank you for helping test MedNest. Testing runs **from Friday, Dec 4 at 8 AM Eastern to Sunday, Dec 6 at 8 PM Eastern**. It takes about 40 minutes in total, at your own pace. You'll need your own phone, and ideally a family member on theirs (you can also test on your own).
 
 **Start here:** https://davegitsitnow.github.io/MedNest/start
 
@@ -21,7 +21,7 @@ Your answers are anonymous: they carry a code from your phone, not your name. Pl
 ## If you take medicines
 
 1. Create an account (choose **I take medicines**).
-2. **Medicines → Scan a label.** Photograph a practice label (a prescription one, then a supplement), or your own bottles if you switched that on. Check every field (anything unclear is marked **Please check**) and choose **Add** or **Just testing**.
+2. **Medicines → Scan a label.** Photograph a practice label (a prescription one, then a supplement), or your own bottles if you switched that on. Check every field (anything unclear is marked **Please check**), tick **I checked the name, how many at each dose, and the directions against my label**, and choose **Add** or **Just testing**. Try one to three medicines; that is plenty.
 3. Add one medicine by typing it in, so we can compare the two.
 4. Invite a family member by text, turn on alerts, and send yourself a test alert (Settings).
 5. When your family member's request arrives, approve it with missed-dose alerts on.

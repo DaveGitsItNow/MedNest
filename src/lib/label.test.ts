@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { compareToReading, linesFromTsv, readLabel } from './label.ts';
+import { compareToReading, linesFromTsv, readLabel, unclearFields } from './label.ts';
 
 const read = (f: string) => readLabel(linesFromTsv(readFileSync(new URL(`./fixtures/${f}.tsv`, import.meta.url), 'utf8')));
 
@@ -88,4 +88,25 @@ test('accuracy measure: which fields people kept or corrected', () => {
   const r = read('rx1-clean');
   const c = compareToReading(r, { name: 'Lisinopril', strength: '20 mg', instructions: r.directions.value!, unitsPerDose: 1, doseTimes: ['08:00:00'] });
   assert.deepEqual(c, { name: 'kept', strength: 'corrected', directions: 'kept', units: 'kept', times: 'kept' });
+});
+
+test('unclearFields lists what the person must double-check before saving a scan', () => {
+  const clean = read('rx1-clean');
+  assert.deepEqual(unclearFields({ ...clean, name: { value: 'Testamol', status: 'found' }, unitsPerDose: { value: 1, status: 'found' },
+    strength: { value: '20 mg', status: 'found' }, directions: { value: 'Take 1 tablet', status: 'found' } }), []);
+  const poor = read('supp2-poor');
+  const flagged = unclearFields(poor);
+  assert.ok(flagged.includes('how many at each dose'), 'a dose count that was not read is flagged');
+  assert.deepEqual(
+    unclearFields({ ...clean, name: { value: 'X', status: 'found' }, unitsPerDose: { value: 1, status: 'found' },
+      strength: { value: '2O mg', status: 'check' }, directions: { value: 'Take 1', status: 'check' } }),
+    ['strength', 'directions'],
+    'a partly read strength or directions is flagged',
+  );
+  // a strength or directions that is simply absent is optional on the form, so it is not nagged about
+  assert.deepEqual(
+    unclearFields({ ...clean, name: { value: 'X', status: 'found' }, unitsPerDose: { value: 1, status: 'found' },
+      strength: { value: null, status: 'missing' }, directions: { value: null, status: 'missing' } }),
+    [],
+  );
 });

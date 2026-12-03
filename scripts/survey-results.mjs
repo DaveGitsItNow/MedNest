@@ -41,6 +41,39 @@ const prices = await q(`select p.price,
   where f.stage = 'after' and p.answer is not null and ${REAL} group by 1 order by 1`);
 const discounts = await q(`select discount_choice as choice, count(*)::int as n, round(avg(invite_more), 1) as invite_more
   from public.pilot_feedback where stage = 'after' and discount_choice is not null and ${REAL} group by 1 order by 2 desc`);
+const structures = await q(`select m as structure, count(*)::int as n from public.pilot_feedback, unnest(pay_structures) m
+  where stage = 'after' and ${REAL} group by 1 order by 2 desc`);
+const maxPrice = await q(`select max_price as most, count(*)::int as n from public.pilot_feedback
+  where stage = 'after' and max_price is not null and ${REAL} group by 1
+  order by array_position(array['0', '1_99', '3_99', '5_99', 'more'], max_price)`);
+const whoPays = await q(`select who_pays as who, count(*)::int as n from public.pilot_feedback
+  where stage = 'after' and who_pays is not null and ${REAL} group by 1 order by 2 desc`);
+// Session integrity: which study IDs can be counted as one clean tester. These are flags for the analyst, nothing is deleted.
+const [clean] = await q(`with s as (
+    select study_id,
+      count(*) filter (where stage = 'before')::int as befores, count(*) filter (where stage = 'after')::int as afters,
+      min(created_at) filter (where stage = 'before') as first_before, min(created_at) filter (where stage = 'after') as first_after
+    from public.pilot_feedback where study_id is not null and ${REAL} group by 1)
+  select count(*)::int as ids,
+    count(*) filter (where befores = 1 and afters = 1)::int as paired_once,
+    count(*) filter (where befores > 1 or afters > 1)::int as duplicated,
+    count(*) filter (where afters >= 1 and befores = 0)::int as after_only,
+    count(*) filter (where befores >= 1 and afters = 0)::int as before_only,
+    count(*) filter (where befores = 1 and afters = 1 and first_after - first_before < interval '10 minutes')::int as fast_pairs
+  from s`);
+const flagged = await q(`with s as (
+    select study_id,
+      count(*) filter (where stage = 'before')::int as befores, count(*) filter (where stage = 'after')::int as afters,
+      min(created_at) filter (where stage = 'before') as first_before, min(created_at) filter (where stage = 'after') as first_after
+    from public.pilot_feedback where study_id is not null and ${REAL} group by 1)
+  select study_id, befores, afters,
+    case when befores > 1 or afters > 1 then 'submitted more than once'
+         when afters >= 1 and befores = 0 then 'after-survey without a before-survey'
+         when befores = 1 and afters = 1 and first_after - first_before < interval '10 minutes' then 'after-survey within 10 minutes of the before-survey'
+    end as flag
+  from s where befores > 1 or afters > 1 or (afters >= 1 and befores = 0)
+    or (befores = 1 and afters = 1 and first_after - first_before < interval '10 minutes') order by 1`);
+const [noId] = await q(`select count(*)::int as n from public.pilot_feedback where study_id is null and ${REAL}`);
 const entry = await q(`select method, outcome, count(*)::int as n,
   percentile_cont(0.5) within group (order by total_ms) / 1000.0 as median_s,
   percentile_cont(0.5) within group (order by ocr_ms) / 1000.0 as median_read_s
@@ -118,6 +151,20 @@ const out = [
   ...table(['Price', 'Yes', 'Maybe', 'No'], prices.map((p) => [p.price, p.yes, p.maybe, p.no])),
   '',
   ...table(['Preferred family discount', 'Responses', 'Likely to invite more (avg 1–5)'], discounts.map((d) => [d.choice, d.n, d.invite_more])),
+  '',
+  ...table(['Ways of paying they would consider (choose any)', 'Responses'], structures.map((r) => [r.structure, r.n])),
+  '',
+  ...table(['Most they would pay per person per month', 'Responses'], maxPrice.map((r) => [r.most, r.n])),
+  '',
+  ...table(['Who should pay', 'Responses'], whoPays.map((r) => [r.who, r.n])),
+  '',
+  '### Session integrity (flags only, nothing is removed)',
+  ...table(
+    ['Study IDs seen', 'One before + one after', 'Submitted more than once', 'After without before', 'Before only (not finished)', 'After within 10 min of before', 'Answers with no study ID'],
+    [[clean.ids, clean.paired_once, clean.duplicated, clean.after_only, clean.before_only, clean.fast_pairs, noId.n]],
+  ),
+  '',
+  ...(flagged.length ? table(['Study ID', 'Before-surveys', 'After-surveys', 'Flag'], flagged.map((f) => [f.study_id, f.befores, f.afters, f.flag])) : ['No flagged sessions.']),
   '',
   '### Comments',
   ...(comments.length ? comments.map((c) => `- ${c.day} (${c.stage}${c.role ? `, ${c.role}` : ''}): ${String(c.comment).replace(/[\r\n|]+/g, ' ')}`) : ['None yet.']),

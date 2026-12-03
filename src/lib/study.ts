@@ -6,7 +6,7 @@
 // and after survey answers and scan timings without linking them to an account.
 // Pure functions plus localStorage, so the rules can be unit tested in Node.
 
-export const STUDY_END_LABEL = 'Monday, Dec 7, 1 PM Pacific';
+export const STUDY_END_LABEL = 'Sunday, Dec 6, 8 PM Eastern';
 
 export type StudyFlag = 'before' | 'scan' | 'typed' | 'confirm' | 'activity' | 'family_edit' | 'after';
 
@@ -151,7 +151,7 @@ export function studyTasks(
     role === 'patient'
       ? [
           { key: 'before', title: 'Answer the 1-minute questions', sub: 'So we know your situation', done: f('before'), family: false, href: '/survey?stage=before' },
-          { key: 'scan', title: 'Scan a medicine or supplement label', sub: s.real ? 'Your own bottle, or a practice label' : 'Use a practice label (Medicines → practice labels)', done: f('scan'), family: false, href: '/scan' },
+          { key: 'scan', title: 'Scan a medicine or supplement label', sub: s.real ? 'Your own bottle, or a practice label. One to three medicines is plenty.' : 'Use a practice label (Medicines → practice labels). One to three medicines is plenty.', done: f('scan'), family: false, href: '/scan' },
           { key: 'typed', title: 'Type in a medicine', sub: 'To compare with scanning', done: f('typed'), family: false, href: '/medicine' },
           { key: 'family', title: 'Invite a family member', sub: 'Send them a link by text or email', done: facts.hasFamily, family: true, href: '/circle' },
           { key: 'alerts', title: 'Turn on alerts and send a test', sub: 'In Settings; check it arrives', done: facts.testSent, family: false, href: '/settings' },

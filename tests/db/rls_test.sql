@@ -380,6 +380,21 @@ reset role;
 select t_eq((select count(*) from pilot_feedback where stage = 'before'), 1, 'before-survey answers are stored');
 select t_eq((select count(*) from pilot_feedback where pay_199 = 'yes' and discount_choice = 'nest_size'), 1, 'pricing answers are stored');
 
+-- Class pricing questions: several payment structures, a max monthly price (including $0), who pays.
+set role anon;
+insert into pilot_feedback (stage, pay_structures, max_price, who_pays)
+  values ('after', array['individual', 'household'], '3_99', 'split');
+insert into pilot_feedback (stage, max_price) values ('after', '0');   -- a maximum of $0 is a real answer
+select t_fails($$insert into pilot_feedback (stage, pay_structures) values ('after', array['bitcoin'])$$);
+select t_fails($$insert into pilot_feedback (stage, max_price) values ('after', '9_99')$$);
+select t_fails($$insert into pilot_feedback (stage, who_pays) values ('after', 'the government')$$);
+select t_fails($$insert into pilot_feedback (stage, pay_structures) values ('after', array['individual', 'household', 'organization', 'free_only', 'other', 'individual'])$$);
+reset role;
+select t_eq((select count(*) from pilot_feedback where max_price = '3_99' and who_pays = 'split' and pay_structures = array['individual', 'household']), 1,
+            'payment structures, maximum price and who pays are stored');
+select t_eq((select count(*) from pilot_feedback where max_price = '0'), 1, 'a maximum monthly price of $0 is accepted');
+delete from pilot_feedback where max_price is not null;
+
 -- Study mode: anonymous study codes, private participation, one after-survey alert ----
 set role anon;
 insert into pilot_feedback (stage, study_id, role, age_band, device, tech_comfort, family_distance)

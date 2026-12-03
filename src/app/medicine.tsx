@@ -5,7 +5,7 @@ import { Image, Platform, View } from 'react-native';
 import { C } from '@/components/theme';
 import { BackLink, Button, Card, Chip, ConfirmButton, Field, Loading, Notice, Screen, T } from '@/components/ui';
 import { useMyLinks } from '@/lib/data';
-import { compareToReading, type Field as Read } from '@/lib/label';
+import { compareToReading, type Field as Read, unclearFields } from '@/lib/label';
 import { recordManual, recordScan } from '@/lib/metrics';
 import { setStudyFlag } from '@/lib/study';
 import { clearPendingScan, peekPendingScan } from '@/lib/scanSession';
@@ -28,6 +28,7 @@ export default function MedicineForm() {
   const opened = useRef(Date.now());
   const [scan] = useState(() => (params.scan && !params.id ? peekPendingScan() : null));
   const [tested, setTested] = useState(false);
+  const [reviewed, setReviewed] = useState(false);
   const patientId = params.patient || profile?.id;
   const editing = !!params.id;
   const own = patientId === profile?.id;
@@ -107,6 +108,7 @@ export default function MedicineForm() {
 
   async function save() {
     setError(null);
+    if (scan && !reviewed) return setError('Please check the details against your label and tick the box above the button.');
     if (!name.trim()) return setError('Add the medicine’s name.');
     if (perDose.trim() === '') return setError('Enter how many at each dose, for example 1.');
     if (times.length === 0) return setError('Choose at least one time of day.');
@@ -307,6 +309,24 @@ export default function MedicineForm() {
         )}
       </Card>
 
+      {scan ? (
+        <Card style={{ marginTop: 18 }}>
+          <T style={{ fontWeight: '700' }}>Before you save</T>
+          {unclearFields(scan.reading).length ? (
+            <Notice kind="warn">
+              These were not read clearly from the photo: {unclearFields(scan.reading).join(', ')}. MedNest never guesses, so please check each one.
+            </Notice>
+          ) : null}
+          <T variant="small">MedNest reads labels on your phone and can make mistakes. A wrong medicine name or dose is worse than a slow one.</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+            <Chip
+              label="I checked the name, how many at each dose, and the directions against my label"
+              on={reviewed}
+              onPress={() => setReviewed((v) => !v)}
+            />
+          </View>
+        </Card>
+      ) : null}
       {error ? <Notice kind="error">{error}</Notice> : null}
       <Button
         title={editing ? 'Save changes' : scan ? (own ? 'Add to my medicines' : `Add to ${whose}’s medicines`) : 'Save medicine'}

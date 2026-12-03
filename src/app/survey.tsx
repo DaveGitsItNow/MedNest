@@ -101,6 +101,27 @@ const INVITE: Opt<'family' | 'close_friend' | 'acquaintance' | 'found'>[] = [
   { v: 'acquaintance', label: 'Someone I know a little' },
   { v: 'found', label: 'I found it myself' },
 ];
+const PAY_STRUCTURES: Opt<string>[] = [
+  { v: 'individual', label: 'Each person pays for their own' },
+  { v: 'household', label: 'One price for the whole family' },
+  { v: 'organization', label: 'Paid by an organization (senior living, employer, insurer)' },
+  { v: 'free_only', label: 'Only if it is free' },
+  { v: 'other', label: 'Something else' },
+];
+const MAX_PRICE: Opt<'0' | '1_99' | '3_99' | '5_99' | 'more'>[] = [
+  { v: '0', label: '$0 (free only)' },
+  { v: '1_99', label: 'Up to $1.99' },
+  { v: '3_99', label: 'Up to $3.99' },
+  { v: '5_99', label: 'Up to $5.99' },
+  { v: 'more', label: 'More than $5.99' },
+];
+const WHO_PAYS: Opt<'person' | 'family_helper' | 'split' | 'organization' | 'nobody'>[] = [
+  { v: 'person', label: 'The person taking the medicines' },
+  { v: 'family_helper', label: 'The family member who helps' },
+  { v: 'split', label: 'They split it' },
+  { v: 'organization', label: 'An organization' },
+  { v: 'nobody', label: 'Nobody; it should be free' },
+];
 const PAY: Opt<'yes' | 'maybe' | 'no'>[] = [
   { v: 'yes', label: 'Yes' },
   { v: 'maybe', label: 'Maybe' },
@@ -115,6 +136,7 @@ export default function Survey() {
   const { session } = useSession();
   const [a, setA] = useState<Record<string, unknown>>({});
   const [methods, setMethods] = useState<string[]>([]);
+  const [payStructures, setPayStructures] = useState<string[]>([]);
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -125,7 +147,7 @@ export default function Survey() {
   async function submit() {
     setError(null);
     if (study && before && !a.role) return setError('Please answer “Which describes you?” so we can group the results.');
-    const answered = Object.keys(a).length + methods.length + (comment.trim() ? 1 : 0);
+    const answered = Object.keys(a).length + methods.length + payStructures.length + (comment.trim() ? 1 : 0);
     if (!answered) return setError('Answer at least one question, or leave a comment.');
     setBusy(true);
     const sid = studyId();
@@ -134,6 +156,7 @@ export default function Survey() {
       ...(sid ? { study_id: sid } : {}),
       ...Object.fromEntries(Object.entries(a).filter(([, v]) => v !== undefined)),
       ...(before && methods.length ? { current_methods: methods } : {}),
+      ...(!before && payStructures.length ? { pay_structures: payStructures } : {}),
       comment: comment.trim() || null,
     });
     setBusy(false);
@@ -268,10 +291,25 @@ export default function Survey() {
       {!before ? (
         <Card>
           <T style={{ fontWeight: '700' }}>Price</T>
-          <T variant="small">MedNest would be priced per person, per month. Would you pay…</T>
+          <T variant="small">Prices below are per person, per month. Would you pay…</T>
           <Pick q="$1.99 a month?" opts={PAY} value={val('pay_199')} onChange={set('pay_199')} />
           <Pick q="$3.99 a month?" opts={PAY} value={val('pay_399')} onChange={set('pay_399')} />
           <Pick q="$5.99 a month?" opts={PAY} value={val('pay_599')} onChange={set('pay_599')} />
+          <View style={{ marginTop: 16 }}>
+            <T style={{ fontWeight: '600' }}>Which ways of paying would you consider? (choose any)</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
+              {PAY_STRUCTURES.map((m) => (
+                <Chip
+                  key={m.v}
+                  label={m.label}
+                  on={payStructures.includes(m.v)}
+                  onPress={() => setPayStructures((xs) => (xs.includes(m.v) ? xs.filter((x) => x !== m.v) : [...xs, m.v]))}
+                />
+              ))}
+            </View>
+          </View>
+          <Pick q="What is the most you would pay, per person, per month?" opts={MAX_PRICE} value={val('max_price')} onChange={set('max_price')} />
+          <Pick q="Who should pay?" opts={WHO_PAYS} value={val('who_pays')} onChange={set('who_pays')} />
           <Pick
             q="Which family discount would you like best?"
             opts={[
