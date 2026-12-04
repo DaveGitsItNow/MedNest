@@ -73,6 +73,14 @@ const flagged = await q(`with s as (
     end as flag
   from s where befores > 1 or afters > 1 or (afters >= 1 and befores = 0)
     or (befores = 1 and afters = 1 and first_after - first_before < interval '10 minutes') order by 1`);
+// Pricing answers that cannot all be true at once (for example "only if it is free" plus a price, or a most-they-would-pay
+// below a price they said yes to). Counted for the analyst to read with care; nothing is removed.
+const [conflicts] = await q(`select count(*)::int as n from public.pilot_feedback
+  where stage = 'after' and ${REAL} and (
+    (pay_structures @> array['free_only'] and cardinality(pay_structures) > 1)
+    or (max_price = '0' and (pay_199 = 'yes' or pay_399 = 'yes' or pay_599 = 'yes'))
+    or (max_price = '1_99' and (pay_399 = 'yes' or pay_599 = 'yes'))
+    or (max_price = '3_99' and pay_599 = 'yes'))`);
 const [noId] = await q(`select count(*)::int as n from public.pilot_feedback where study_id is null and ${REAL}`);
 const entry = await q(`select method, outcome, count(*)::int as n,
   percentile_cont(0.5) within group (order by total_ms) / 1000.0 as median_s,
@@ -160,8 +168,8 @@ const out = [
   '',
   '### Session integrity (flags only, nothing is removed)',
   ...table(
-    ['Study IDs seen', 'One before + one after', 'Submitted more than once', 'After without before', 'Before only (not finished)', 'After within 10 min of before', 'Answers with no study ID'],
-    [[clean.ids, clean.paired_once, clean.duplicated, clean.after_only, clean.before_only, clean.fast_pairs, noId.n]],
+    ['Study IDs seen', 'One before + one after', 'Submitted more than once', 'After without before', 'Before only (not finished)', 'After within 10 min of before', 'Answers with no study ID', 'Pricing answers that contradict each other'],
+    [[clean.ids, clean.paired_once, clean.duplicated, clean.after_only, clean.before_only, clean.fast_pairs, noId.n, conflicts.n]],
   ),
   '',
   ...(flagged.length ? table(['Study ID', 'Before-surveys', 'After-surveys', 'Flag'], flagged.map((f) => [f.study_id, f.befores, f.afters, f.flag])) : ['No flagged sessions.']),

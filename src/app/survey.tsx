@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { Button, Card, Chip, Field, Logo, Notice, Screen, T } from '@/components/ui';
 import { useSession } from '@/lib/session';
+import { togglePayStructure } from '@/lib/payStructures';
 import { setStudyFlag, studyId } from '@/lib/study';
 import { errorText, supabase } from '@/lib/supabase';
 import { useStudy } from '@/lib/useStudy';
@@ -303,7 +304,7 @@ export default function Survey() {
                   key={m.v}
                   label={m.label}
                   on={payStructures.includes(m.v)}
-                  onPress={() => setPayStructures((xs) => (xs.includes(m.v) ? xs.filter((x) => x !== m.v) : [...xs, m.v]))}
+                  onPress={() => setPayStructures((xs) => togglePayStructure(xs, m.v))}
                 />
               ))}
             </View>
