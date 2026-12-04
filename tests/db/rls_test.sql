@@ -453,6 +453,15 @@ reset role;
 select t_eq((select count(*) from pilot_feedback where time_spent in ('5_10', 'over_20') or alert_receipt = 'not_tested'), 3, 'time taken and alert-receipt answers are stored');
 delete from pilot_feedback where time_spent is not null or alert_receipt is not null or missed_steps is not null;
 
+-- Who the tester tried the family steps with: fixed answers only.
+set role anon;
+insert into pilot_feedback (stage, tried_with) values ('after', 'played_both');
+insert into pilot_feedback (stage, tried_with, time_spent) values ('after', 'real_person', '5_10');
+select t_fails($$insert into pilot_feedback (stage, tried_with) values ('after', 'my dog')$$);
+reset role;
+select t_eq((select count(*) from pilot_feedback where tried_with in ('played_both', 'real_person')), 2, 'who the family steps were tried with is stored');
+delete from pilot_feedback where tried_with is not null or time_spent is not null;
+
 -- Optional ZIP code: exactly five digits, nothing else.
 set role anon;
 insert into pilot_feedback (stage, zip_code) values ('before', '97201');

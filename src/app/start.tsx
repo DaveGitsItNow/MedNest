@@ -49,6 +49,9 @@ export default function Start() {
         <T>2. Try a few tasks. The quick path takes about 10 minutes in all, surveys included. Extra tasks are optional.</T>
         <T>3. Answer a 3-minute survey. You can keep using MedNest through {STUDY_END_LABEL} first if you like.</T>
         <T>4. Then keep MedNest or delete your account.</T>
+        <T variant="small" style={{ marginTop: 8 }}>
+          No family member handy? You can play both roles yourself, using the practice medicines. Answer the surveys just once.
+        </T>
       </Card>
 
       <Card>

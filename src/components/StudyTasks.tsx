@@ -72,6 +72,9 @@ export function StudyTasks({
       <T variant="small">
         The quick path below takes about 10 minutes. The optional extras are for anyone with more time. Testing runs through {STUDY_END_LABEL}.
       </T>
+      <T variant="small" style={{ marginTop: 6 }}>
+        No family member handy? Play both roles yourself with the practice medicines, and answer the surveys just once.
+      </T>
       <Toggle
         label="I’m testing on my own"
         sub="Skips the steps that need a family member"

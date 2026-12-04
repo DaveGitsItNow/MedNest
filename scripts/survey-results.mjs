@@ -99,6 +99,7 @@ const entry = await q(`select method, outcome, count(*)::int as n,
   from public.entry_metrics where ${REAL} group by 1, 2 order by 1, 2`);
 // Whole-test time, where an alert was first seen (receipt, not just sending) and how far the missed-dose steps got. Finished after-surveys only.
 const FIXED = {
+  tried_with: { real_person: 'A real family member or friend', played_both: 'Nobody: played both roles', skipped: 'Skipped the family steps' },
   time_spent: { under_5: 'Under 5 minutes', '5_10': '5 to 10 minutes', '10_20': '10 to 20 minutes', over_20: 'More than 20 minutes' },
   alert_receipt: { lock_screen: 'Lock screen or banner', in_app_only: 'Only after opening MedNest', never: 'Never arrived', not_tested: 'Did not try alerts' },
   missed_steps: { all: 'Did all of them', part: 'Did some', skipped: 'Skipped them', no_time: 'Ran out of time' },
@@ -194,6 +195,8 @@ const out = [
   '',
   ...(payWords.length ? ['Their own words on paying:', ...payWords.map((w) => `- ${String(w.words).replace(/[\r\n|]+/g, ' ')}`), ''] : []),
   '### Time taken, alert receipt and missed-dose steps (finished after-surveys)',
+  ...table(['Who the family steps were tried with', 'Responses'], fixed.tried_with),
+  '',
   ...table(['About how long the whole test took', 'Responses'], fixed.time_spent),
   '',
   ...table(['Where an alert was first seen', 'Responses'], fixed.alert_receipt),

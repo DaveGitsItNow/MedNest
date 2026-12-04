@@ -121,6 +121,11 @@ const WHO_PAYS: Opt<'person' | 'family_helper' | 'split' | 'organization' | 'nob
   { v: 'organization', label: 'An organization' },
   { v: 'nobody', label: 'Nobody; it should be free' },
 ];
+const TRIED_WITH: Opt<'real_person' | 'played_both' | 'skipped'>[] = [
+  { v: 'real_person', label: 'A real family member or friend' },
+  { v: 'played_both', label: 'Nobody: I played both roles myself' },
+  { v: 'skipped', label: 'I skipped the family steps' },
+];
 const TIME_SPENT: Opt<'under_5' | '5_10' | '10_20' | 'over_20'>[] = [
   { v: 'under_5', label: 'Under 5 minutes' },
   { v: '5_10', label: '5 to 10 minutes' },
@@ -321,6 +326,7 @@ export default function Survey() {
             <Scale q="How likely would you be to keep using it?" lo="Unlikely" hi="Very likely" value={val('likely_to_use')} onChange={set('likely_to_use')} />
             {study ? (
               <>
+                <Pick q="Who did you try the family steps with?" opts={TRIED_WITH} value={val('tried_with')} onChange={set('tried_with')} />
                 <Pick q="About how long did the whole test take you?" opts={TIME_SPENT} value={val('time_spent')} onChange={set('time_spent')} />
                 <Pick q="When a MedNest alert arrived, where did you first see it?" opts={ALERT_RECEIPT} value={val('alert_receipt')} onChange={set('alert_receipt')} />
                 <Pick
