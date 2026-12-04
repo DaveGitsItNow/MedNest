@@ -7,7 +7,7 @@ const baseUrl = process.env.EXPO_PUBLIC_BASE_URL || '';
 const config: ExpoConfig = {
   name: 'MedNest',
   slug: 'mednest',
-  version: '0.1.0',
+  version: '1.23',
   orientation: 'portrait',
   icon: './assets/icon.png',
   scheme: 'mednest',

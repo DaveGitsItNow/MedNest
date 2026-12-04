@@ -5,6 +5,7 @@ import { Link } from 'expo-router';
 import { C } from '@/components/theme';
 import { BackLink, Card, Logo, Screen, T } from '@/components/ui';
 import { useSession } from '@/lib/session';
+import { APP_VERSION } from '@/lib/version';
 
 export default function About() {
   const { session } = useSession();
@@ -16,6 +17,7 @@ export default function About() {
         About this beta
       </T>
       <T variant="muted">MedNest is an early test version from TruNest. Thank you for trying it.</T>
+      <T variant="small">Version {APP_VERSION}</T>
 
       <Card style={{ marginTop: 14 }}>
         <T style={{ fontWeight: '700' }}>What works</T>

@@ -1,6 +1,6 @@
 # MedNest testing round: tester guide
 
-Thank you for helping test MedNest. Testing runs **from Friday, Dec 4 at 8 AM Eastern to Sunday, Dec 6 at 8 PM Eastern**. It takes about 40 minutes in total, at your own pace. You'll need your own phone, and ideally a family member on theirs (you can also test on your own).
+Thank you for helping test MedNest (version 1.23). Testing runs **from Friday, Dec 4 at 8 AM Eastern to Sunday, Dec 6 at 8 PM Eastern**. It takes about 40 minutes in total, at your own pace. You'll need your own phone, and ideally a family member on theirs (you can also test on your own).
 
 **Start here:** https://davegitsitnow.github.io/MedNest/start
 

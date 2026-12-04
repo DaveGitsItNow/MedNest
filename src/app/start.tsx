@@ -5,6 +5,7 @@ import { Button, Card, Logo, Screen, T, Toggle } from '@/components/ui';
 import { useSession } from '@/lib/session';
 import { setReal, startStudy, STUDY_END_LABEL, type StudyState } from '@/lib/study';
 import { useStudy } from '@/lib/useStudy';
+import { APP_VERSION } from '@/lib/version';
 
 // The study link: /start (or /start?p=P07 with one person's code, or /start?c=JOSIE with a channel shared by many people). Turns on
 // study mode on this phone only, then asks the 1-minute grouping questions.
@@ -25,7 +26,7 @@ export default function Start() {
       <T variant="title" accessibilityRole="header">
         Thanks for testing MedNest
       </T>
-      <T variant="muted">A family medicine checklist, from a graduate school project.</T>
+      <T variant="muted">A family medicine checklist, from a graduate school project. Version {APP_VERSION}.</T>
 
       <Card style={{ marginTop: 12 }}>
         <T variant="h2" style={{ marginTop: 0 }}>
