@@ -355,7 +355,7 @@ try {
   await step('Study tester signs up and gets the study task card', async () => {
     await signUp(C, tess, 'patient');
     tessCreated = true;
-    await C.getByText(/Your tasks · 1 of 8 done/).filter({ visible: true }).first().waitFor();
+    await C.getByText(/Your tasks · 1 of 11 done/).filter({ visible: true }).first().waitFor();
     await C.getByRole('switch', { name: /testing on my own/ }).filter({ visible: true }).click();
     await C.getByText(/Your tasks · 1 of 7 done/).filter({ visible: true }).first().waitFor();
     await snap(C, 'study-tasks');
