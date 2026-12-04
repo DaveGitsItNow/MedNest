@@ -24,9 +24,9 @@ export default function Start() {
     <Screen nav={false}>
       <Logo />
       <T variant="title" accessibilityRole="header">
-        Thanks for testing MedNest
+        Medication Management Made Simple
       </T>
-      <T variant="muted">A family medicine checklist. Version {APP_VERSION}.</T>
+      <T variant="muted">Version {APP_VERSION}.</T>
 
       <Card style={{ marginTop: 12 }}>
         <T variant="h2" style={{ marginTop: 0 }}>
@@ -40,14 +40,14 @@ export default function Start() {
 
       <Card>
         <T variant="h2" style={{ marginTop: 0 }}>
-          Good to know
+          General Info
         </T>
-        <T>• Your answers are anonymous. They carry a code from this phone, not your name.</T>
+        <T>• Your answers are anonymous. They carry only a code from this phone, not your personal information.</T>
         <T>• Please use the same phone for the whole study.</T>
         <T>• Comments you write may be quoted anonymously in a feasibility presentation, with no name.</T>
         <T>• You can stop at any time.</T>
         <T>• MedNest is a pre-release test. Please don’t share screenshots or the link publicly.</T>
-        <T>• MedNest is a test app. It does not give medical advice, and interaction checks are simulated.</T>
+        <T>• MedNest is a test app. It does not give medical advice. Interaction results are simulated examples that cover only the made-up practice medicines; MedNest does not check real medicines for interactions.</T>
         {study ? (
           <T variant="small" style={{ marginTop: 8 }}>
             Your study code: {study.id}
@@ -59,7 +59,7 @@ export default function Start() {
         <T variant="h2" style={{ marginTop: 0 }}>
           Medicines
         </T>
-        <T>You’ll use made-up practice medicines, so nothing about your own health is needed.</T>
+        <T>You’ll use made-up practice medicines, so nothing about your own health is needed. Everything works the same way with them: scanning labels, reminders, invites and the simulated interaction check. You can do the whole study this way.</T>
         <Toggle
           label="Use my own medicines instead"
           sub="Optional. You still choose each time whether to save a scanned medicine."

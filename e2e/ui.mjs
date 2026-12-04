@@ -327,7 +327,7 @@ try {
   const studyCode = `E2E-${tag}`.toUpperCase().slice(0, 20);
   await step('Study link: the grouping question is needed, then answers are sent anonymously', async () => {
     await C.goto(`${SITE}/start?p=${studyCode}`);
-    await C.getByText('Thanks for testing MedNest').waitFor();
+    await C.getByText('Medication Management Made Simple').waitFor();
     await C.getByText(`Your study code: ${studyCode}`).waitFor();
     await snap(C, 'study-start');
     await C.getByRole('button', { name: 'Start: 1-minute questions' }).click();

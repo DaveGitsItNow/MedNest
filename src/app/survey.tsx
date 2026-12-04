@@ -213,7 +213,7 @@ export default function Survey() {
             />
             <Scale q="How comfortable are you with phone apps?" lo="Not at all" hi="Very" value={val('tech_comfort')} onChange={set('tech_comfort')} />
             <Pick
-              q="The person you help, or who helps you, lives…"
+              q="The person or people you help, or who help you, live…"
               opts={DISTANCE}
               value={val('family_distance')}
               onChange={set('family_distance')}
