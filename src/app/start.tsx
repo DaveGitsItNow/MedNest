@@ -26,7 +26,7 @@ export default function Start() {
       <T variant="title" accessibilityRole="header">
         Thanks for testing MedNest
       </T>
-      <T variant="muted">A family medicine checklist, from a graduate school project. Version {APP_VERSION}.</T>
+      <T variant="muted">A family medicine checklist. Version {APP_VERSION}.</T>
 
       <Card style={{ marginTop: 12 }}>
         <T variant="h2" style={{ marginTop: 0 }}>
@@ -44,7 +44,7 @@ export default function Start() {
         </T>
         <T>• Your answers are anonymous. They carry a code from this phone, not your name.</T>
         <T>• Please use the same phone for the whole study.</T>
-        <T>• Comments you write may be quoted anonymously in a class presentation, with no name.</T>
+        <T>• Comments you write may be quoted anonymously in a feasibility presentation, with no name.</T>
         <T>• You can stop at any time.</T>
         <T>• MedNest is a pre-release test. Please don’t share screenshots or the link publicly.</T>
         <T>• MedNest is a test app. It does not give medical advice, and interaction checks are simulated.</T>

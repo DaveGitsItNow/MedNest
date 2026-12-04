@@ -302,7 +302,7 @@ try {
       const got = {
         name: await nameField.inputValue(),
         strength: await A.getByLabel('Strength (optional)').filter({ visible: true }).inputValue(),
-        units: await A.getByLabel('How many at each dose').filter({ visible: true }).inputValue(),
+        units: await A.getByLabel('How many at each dose', { exact: true }).filter({ visible: true }).inputValue(),
       };
       const secs = ((Date.now() - t0) / 1000).toFixed(1);
       if (got.name !== expect.name || got.strength !== expect.strength || got.units !== expect.units) {
@@ -310,6 +310,10 @@ try {
       }
       await A.getByText(/Read from the label/).filter({ visible: true }).first().waitFor();
       await snap(A, `scan-${file}-review`);
+      // Review before saving: saving is refused until the person ticks that they checked the label.
+      await A.getByRole('button', { name: /^Add to .*medicines$/ }).click();
+      await A.getByText(/Please check the details against your label/).filter({ visible: true }).first().waitFor();
+      await A.getByRole('checkbox', { name: /I checked the name/ }).filter({ visible: true }).waitFor();
       await A.getByRole('button', { name: /Just testing the scan/ }).click();
       await A.getByText('Thanks, nothing was saved').filter({ visible: true }).first().waitFor();
       await A.getByRole('button', { name: 'Back to medicines' }).click();
