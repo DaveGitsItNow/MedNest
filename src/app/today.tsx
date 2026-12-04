@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { View } from 'react-native';
 
 import { SlotCard } from '@/components/DoseDay';
@@ -9,6 +9,7 @@ import { Button, Card, Header, Loading, Notice, Screen, SyncNote, T } from '@/co
 import { buildDay, daySummary, nextSlot, useMyLinks, usePatientData, useTick } from '@/lib/data';
 import { useNotifications } from '@/lib/notifications';
 import { useSession } from '@/lib/session';
+import { setStudyFlag } from '@/lib/study';
 import { daysOfSupply, longDate, untilText, zonedNow } from '@/lib/time';
 
 export default function Today() {
@@ -25,6 +26,10 @@ export default function Today() {
     [patient, versions, events, now],
   );
   const sum = daySummary(slots);
+  // Study step: the person saw one of their own doses marked missed.
+  useEffect(() => {
+    if (sum.missed > 0) setStudyFlag('missed');
+  }, [sum.missed]);
   const next = nextSlot(slots);
   const rest = slots.filter((s) => s !== next);
   const active = meds.filter((m) => m.active);

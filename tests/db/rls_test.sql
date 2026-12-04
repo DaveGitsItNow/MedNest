@@ -169,6 +169,49 @@ insert into dose_events (patient_id, medication_id, scheduled_date, scheduled_ti
   select :tom, id, :'yday', '08:00' from medications where name = 'Vitamin D3';
 select t_eq((select count(*) from dose_events where scheduled_date = :'yday'), 1, 'a removed medicine''s past dose can still be confirmed');
 
+-- The missed-dose study sequence, including a dose that goes missed after midnight ----
+reset role;
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+insert into medications (patient_id, name, dose_times) values (:tom, 'Midnight Test', array['23:30']::time[]);
+reset role;
+update medication_versions set effective_from = now() - interval '2 days'
+ where medication_id = (select id from medications where name = 'Midnight Test');
+select (((:'yday')::date + 1 + time '00:40') at time zone 'America/New_York') as t_midnight \gset
+select process_schedule(:'t_midnight'::timestamptz) as ran_after_midnight \gset
+select t_eq((select count(*) from notifications where recipient_id = :dave and kind = 'missed_dose' and dedupe_key like 'missed:%T23:30%'), 1,
+            'a 11:30 PM dose still unconfirmed at 12:40 AM the next day alerts the caregiver');
+set role authenticated;
+set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+select send_nudge(:tom);
+reset role;
+select t_eq((select count(*) from notifications where recipient_id = :tom and kind = 'nudge'), 1, 'the caregiver''s reminder reaches the patient');
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+insert into dose_events (patient_id, medication_id, scheduled_date, scheduled_time)
+  select :tom, id, :'yday', '23:30' from medications where name = 'Midnight Test';
+reset role;
+select t_eq((select count(*) from notifications where recipient_id = :dave and kind = 'late_confirm' and dedupe_key like 'late:%T23:30%'), 1,
+            'confirming it after midnight counts for the original day and tells the caregiver');
+set role authenticated;
+set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+select t_eq((select count(*) from dose_events e join medications m on m.id = e.medication_id
+              where m.name = 'Midnight Test' and e.scheduled_date = :'yday'), 1, 'the caregiver sees the dose as confirmed');
+reset role;
+
+-- Two people editing the same medicine: the app saves only if the "last changed" stamp it loaded is unchanged
+select id as mid, updated_at as stamp from medications where name = 'Midnight Test' \gset
+update medications set strength = '5 mg' where id = :'mid';
+select t_eq(t_rows(format('update medications set strength = ''9 mg'' where id = %L and updated_at = %L', :'mid', :'stamp')), 0,
+            'a second save made from the old copy changes nothing');
+select t_eq(t_rows(format('update medications set strength = ''9 mg'' where id = %L and updated_at = (select updated_at from medications where id = %L)', :'mid', :'mid')), 1,
+            'a save made from the latest copy goes through');
+
+-- clean up so the checks below are unaffected
+delete from notifications where dedupe_key like '%T23:30%' or (kind = 'nudge' and recipient_id = :tom);
+delete from medications where name = 'Midnight Test';
+select t_eq((select count(*) from dose_events where scheduled_time = '23:30'), 0, 'test dose removed with its medicine');
+
 -- Revocation stops follow-ups and clears copies (P0-3) -------------------------
 reset role;
 select t_eq((select count(*) from notifications where recipient_id = :dave and kind = 'missed_dose'), 1, 'Dave has the missed-dose alert');

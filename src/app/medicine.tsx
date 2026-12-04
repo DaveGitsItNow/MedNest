@@ -7,7 +7,8 @@ import { BackLink, Button, Card, Chip, ConfirmButton, Field, Loading, Notice, Sc
 import { useMyLinks } from '@/lib/data';
 import { compareToReading, type Field as Read, unclearFields } from '@/lib/label';
 import { recordManual, recordScan } from '@/lib/metrics';
-import { setStudyFlag } from '@/lib/study';
+import { OWN_MEDICINES_ENABLED, setStudyFlag } from '@/lib/study';
+import { useStudy } from '@/lib/useStudy';
 import { clearPendingScan, peekPendingScan } from '@/lib/scanSession';
 import { useSession } from '@/lib/session';
 import { errorText, supabase } from '@/lib/supabase';
@@ -26,6 +27,7 @@ export default function MedicineForm() {
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string; patient?: string; scan?: string }>();
   const opened = useRef(Date.now());
+  const study = useStudy();
   const [scan] = useState(() => (params.scan && !params.id ? peekPendingScan() : null));
   const [tested, setTested] = useState(false);
   const [reviewed, setReviewed] = useState(false);
@@ -127,10 +129,21 @@ export default function MedicineForm() {
       units_per_dose: u,
     };
     try {
-      const { error: e } = editing
-        ? await supabase.from('medications').update(row).eq('id', params.id!)
-        : await supabase.from('medications').insert({ ...row, patient_id: patientId });
-      if (e) throw e;
+      if (editing) {
+        // Only save if nobody else changed this medicine since it was opened here; otherwise stop, so one person's
+        // change never silently replaces another's.
+        let q = supabase.from('medications').update(row).eq('id', params.id!);
+        if (med?.updated_at) q = q.eq('updated_at', med.updated_at);
+        const { data: done, error: e } = await q.select('id');
+        if (e) throw e;
+        if (!done?.length) {
+          setError('Someone else changed this medicine while you were editing. Go back and open it again to see their change, then make yours.');
+          return;
+        }
+      } else {
+        const { error: e } = await supabase.from('medications').insert({ ...row, patient_id: patientId });
+        if (e) throw e;
+      }
       if (!own) setStudyFlag('family_edit');
       if (scan) {
         await recordScan(scan.reading, scanResult(), 'saved', scan.ocrMs, Date.now() - scan.startedAt).catch(() => undefined);
@@ -155,7 +168,9 @@ export default function MedicineForm() {
     if (e) return setRefillMsg({ kind: 'error', text: errorText(e) });
     setQty(String(n));
     setRefill('');
-    setMed((m) => (m ? { ...m, quantity_on_hand: n, quantity_set_at: new Date().toISOString() } : m));
+    // Re-read the row so its "last changed" stamp matches what the refill just wrote (otherwise the next save would look like a clash).
+    const { data: fresh } = await supabase.from('medications').select('*').eq('id', params.id!).maybeSingle();
+    setMed((m) => (fresh ? (fresh as Medication) : m ? { ...m, quantity_on_hand: n, quantity_set_at: new Date().toISOString() } : m));
     setRefillMsg({ kind: 'ok', text: `Saved. The estimate now counts down from ${n}, starting today.` });
   }
 
@@ -201,6 +216,9 @@ export default function MedicineForm() {
       <T variant="title" accessibilityRole="header">
         {editing ? 'Edit medicine' : own ? 'Add a medicine' : `Add a medicine for ${whose}`}
       </T>
+      {study && !OWN_MEDICINES_ENABLED && !editing ? (
+        <Notice>This test uses made-up practice medicines. Please type a practice name (like the ones on the practice labels), not one of your real medicines.</Notice>
+      ) : null}
       {scan ? (
         <Card style={{ marginTop: 12 }}>
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>

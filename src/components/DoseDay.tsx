@@ -61,6 +61,12 @@ export function SlotCard({
   const zone = viewerTz !== patientTz ? ` (${zoneName(patientTz)})` : '';
   const label = `${slotName(slot.minutes)} · ${formatClock(slot.minutes)}`;
 
+  // Study steps: any confirmation counts; one made after the dose was already marked missed is the "late confirmation".
+  function flagConfirm() {
+    setStudyFlag('confirm');
+    if (slot.status === 'missed') setStudyFlag('late_confirm');
+  }
+
   async function run(fn: () => Promise<void>) {
     setBusy(true);
     setError(null);
@@ -118,7 +124,7 @@ export function SlotCard({
               run(async () => {
                 if (event) return undoSlot(slot, med.id);
                 await confirmSlot(patientId, slot, med.id);
-                setStudyFlag('confirm');
+                flagConfirm();
               })
             }
             style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, minHeight: 48 }}
@@ -167,7 +173,7 @@ export function SlotCard({
           title={pending === slot.meds.length ? `I took my ${slotName(slot.minutes).toLowerCase()} medicines` : `Confirm the other ${pending}`}
           onPress={() => run(async () => {
             await confirmSlot(patientId, slot);
-            setStudyFlag('confirm');
+            flagConfirm();
           })}
         />
       ) : null}

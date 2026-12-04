@@ -8,7 +8,17 @@
 
 export const STUDY_END_LABEL = 'Sunday, Dec 6, 8 PM Eastern';
 
-export type StudyFlag = 'before' | 'scan' | 'typed' | 'confirm' | 'activity' | 'family_edit' | 'after';
+/**
+ * Entering a tester's own real medicines is switched OFF for the December 2026 beta: everyone uses the made-up practice
+ * medicines. The feature is kept (the "use my own medicines" switch and its scan wording are still in the code) because it
+ * is the main goal of the NEXT version. Set to true to bring the switch back.
+ */
+export const OWN_MEDICINES_ENABLED = false;
+
+export type StudyFlag =
+  | 'before' | 'scan' | 'typed' | 'confirm' | 'activity' | 'family_edit' | 'after'
+  // The missed-dose sequence: patient side, then caregiver side.
+  | 'missed' | 'reminder_received' | 'late_confirm' | 'missed_alert' | 'reminder_sent' | 'late_seen';
 
 export interface StudyState {
   id: string;
@@ -59,7 +69,7 @@ export function readStudy(): StudyState | null {
   if (!st) return null;
   try {
     const v = JSON.parse(st.getItem(KEY) ?? 'null');
-    return v && typeof v.id === 'string' ? { solo: false, real: false, ended: false, flags: {}, ...v } : null;
+    return v && typeof v.id === 'string' ? { solo: false, real: false, ended: false, flags: {}, ...v, ...(OWN_MEDICINES_ENABLED ? {} : { real: false }) } : null;
   } catch {
     return null;
   }
@@ -102,7 +112,7 @@ export function setSolo(solo: boolean) {
 
 export function setReal(real: boolean) {
   const cur = readStudy();
-  if (cur) write({ ...cur, real });
+  if (cur && OWN_MEDICINES_ENABLED) write({ ...cur, real });
 }
 
 /** The tester chose to keep using MedNest: study screens go away. */
@@ -152,10 +162,13 @@ export function studyTasks(
       ? [
           { key: 'before', title: 'Answer the 1-minute questions', sub: 'So we know your situation', done: f('before'), family: false, href: '/survey?stage=before' },
           { key: 'scan', title: 'Scan a medicine or supplement label', sub: s.real ? 'Your own bottle, or a practice label. One to three medicines is plenty.' : 'Use a practice label (Medicines → practice labels). One to three medicines is plenty.', done: f('scan'), family: false, href: '/scan' },
-          { key: 'typed', title: 'Type in a medicine', sub: 'To compare with scanning', done: f('typed'), family: false, href: '/medicine' },
+          { key: 'typed', title: 'Type in a medicine', sub: 'Use a made-up practice name. To compare with scanning', done: f('typed'), family: false, href: '/medicine' },
           { key: 'family', title: 'Invite a family member', sub: 'Send them a link by text or email', done: facts.hasFamily, family: true, href: '/circle' },
           { key: 'alerts', title: 'Turn on alerts and send a test', sub: 'In Settings; check it arrives', done: facts.testSent, family: false, href: '/settings' },
           { key: 'confirm', title: 'Confirm a dose', sub: 'Tap the button on Today when you take it', done: f('confirm'), family: false, href: '/today' },
+          { key: 'missed', title: 'Leave one dose unconfirmed on purpose', sub: 'In Settings, set the family alert to 15 minutes. Add a medicine due in a few minutes (before about 10 PM) and don’t tap confirm. Your caregiver is alerted about 15 minutes after the dose time.', done: f('missed'), family: true, href: '/settings' },
+          { key: 'reminder_received', title: 'Get a reminder from your caregiver', sub: 'They send it from MedNest. Look in Alerts.', done: f('reminder_received'), family: true, href: '/inbox' },
+          { key: 'late_confirm', title: 'Then confirm that dose, even though it’s late', sub: 'Tap confirm on Today.', done: f('late_confirm'), family: true, href: '/today' },
           { key: 'activity', title: 'Look at the activity history', sub: 'Who changed what, and when', done: f('activity'), family: false, href: '/activity' },
           { key: 'after', title: 'Answer the 3-minute survey', sub: `Any time before ${STUDY_END_LABEL}`, done: f('after'), family: false, href: '/survey' },
         ]
@@ -165,6 +178,9 @@ export function studyTasks(
           { key: 'alerts', title: 'Turn on alerts and send a test', sub: 'In Settings; check it arrives', done: facts.testSent, family: false, href: '/settings' },
           { key: 'scan', title: 'Scan a label for them', sub: s.real ? 'Their bottle, or a practice label' : 'Use a practice label', done: f('scan'), family: true, href: '/people' },
           { key: 'family_edit', title: 'Add or change one of their medicines', sub: 'They see who made the change', done: f('family_edit'), family: true, href: '/people' },
+          { key: 'missed_alert', title: 'See the missed-dose alert', sub: 'It appears in Alerts after they leave a dose unconfirmed', done: f('missed_alert'), family: true, href: '/inbox' },
+          { key: 'reminder_sent', title: 'Send them a reminder', sub: 'From their page, once the dose is missed', done: f('reminder_sent'), family: true, href: '/people' },
+          { key: 'late_seen', title: 'See that they confirmed it', sub: 'Alerts show the late confirmation, and their page shows the dose as taken', done: f('late_seen'), family: true, href: '/inbox' },
           { key: 'activity', title: 'Look at their activity history', sub: 'Who changed what, and when', done: f('activity'), family: true, href: '/people' },
           { key: 'after', title: 'Answer the 3-minute survey', sub: `Any time before ${STUDY_END_LABEL}`, done: f('after'), family: false, href: '/survey' },
         ];

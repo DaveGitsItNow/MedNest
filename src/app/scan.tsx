@@ -7,7 +7,7 @@ import { BackLink, Button, Card, Notice, Screen, T } from '@/components/ui';
 import { linesFromTsv, readLabel } from '@/lib/label';
 import { readPhoto, warmUpReader } from '@/lib/ocr';
 import { setPendingScan } from '@/lib/scanSession';
-import { setReal } from '@/lib/study';
+import { OWN_MEDICINES_ENABLED, setReal } from '@/lib/study';
 import { useStudy } from '@/lib/useStudy';
 
 /**
@@ -112,10 +112,10 @@ export default function Scan() {
             <Card>
               <T style={{ fontWeight: '700' }}>Practice medicines for this study</T>
               <T variant="small">
-                Open the practice labels on another screen (or print them), then take a photo of one here. Nothing real is needed.
+                Open the practice labels on another screen (or print them), then take a photo of one here. Please scan only the practice labels: real medicines are not part of this test.
               </T>
               <Button title="Show practice labels" kind="secondary" onPress={() => router.push('/labels')} />
-              <Button title="I’d like to use my own bottle" kind="quiet" onPress={() => setReal(true)} />
+              {OWN_MEDICINES_ENABLED ? <Button title="I’d like to use my own bottle" kind="quiet" onPress={() => setReal(true)} /> : null}
             </Card>
           ) : null}
           <Button title="Take a photo" big onPress={() => camera.current?.click()} />

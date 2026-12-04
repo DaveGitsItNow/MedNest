@@ -1,11 +1,12 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import React, { useCallback } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { C } from '@/components/theme';
 import { Card, Header, Loading, Notice, Screen, T } from '@/components/ui';
 import { useNotifications } from '@/lib/notifications';
 import { useSession } from '@/lib/session';
+import { setStudyFlag } from '@/lib/study';
 import type { AppNotification } from '@/lib/types';
 
 const COLOR: Record<AppNotification['kind'], string> = {
@@ -40,6 +41,13 @@ export default function Inbox() {
   const { profile } = useSession();
   const router = useRouter();
   const { items, markAllRead } = useNotifications();
+
+  // Study steps: the missed-dose alert, the reminder and the late confirmation each showed up in this person's alerts.
+  useEffect(() => {
+    if (items.some((n) => n.kind === 'missed_dose')) setStudyFlag('missed_alert');
+    if (items.some((n) => n.kind === 'nudge')) setStudyFlag('reminder_received');
+    if (items.some((n) => n.kind === 'late_confirm')) setStudyFlag('late_seen');
+  }, [items]);
 
   // Opening the screen marks everything read (after a short pause so new items stand out).
   useFocusEffect(

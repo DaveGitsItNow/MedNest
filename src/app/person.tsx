@@ -8,6 +8,7 @@ import { BackLink, Button, Card, ConfirmButton, Header, Loading, Notice, Screen,
 import { WeekStrip } from '@/components/Week';
 import { buildDay, daySummary, lastDays, useMyLinks, usePatientData, useTick, zoneName } from '@/lib/data';
 import { useSession } from '@/lib/session';
+import { setStudyFlag } from '@/lib/study';
 import { errorText, supabase } from '@/lib/supabase';
 import { formatClock, longDate, zonedNow } from '@/lib/time';
 
@@ -49,6 +50,7 @@ export default function Person() {
     setMsg(null);
     const { error: e } = await supabase.rpc('send_nudge', { p_patient: id });
     setBusy(false);
+    if (!e) setStudyFlag('reminder_sent');
     setMsg(e ? { kind: 'error', text: errorText(e) } : { kind: 'ok', text: `Reminder sent. ${patient!.display_name} will see it in MedNest.` });
   }
 

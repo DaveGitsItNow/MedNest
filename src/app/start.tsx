@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 
 import { Button, Card, Logo, Screen, T, Toggle } from '@/components/ui';
 import { useSession } from '@/lib/session';
-import { setReal, startStudy, STUDY_END_LABEL, type StudyState } from '@/lib/study';
+import { OWN_MEDICINES_ENABLED, setReal, startStudy, STUDY_END_LABEL, type StudyState } from '@/lib/study';
 import { useStudy } from '@/lib/useStudy';
 import { APP_VERSION } from '@/lib/version';
 
@@ -60,12 +60,18 @@ export default function Start() {
           Medicines
         </T>
         <T>You’ll use made-up practice medicines, so nothing about your own health is needed. Everything works the same way with them: scanning labels, reminders, invites and the simulated interaction check. You can do the whole study this way.</T>
-        <Toggle
-          label="Use my own medicines instead"
-          sub="Optional. You still choose each time whether to save a scanned medicine."
-          value={!!live?.real}
-          onChange={setReal}
-        />
+        {OWN_MEDICINES_ENABLED ? (
+          <Toggle
+            label="Use my own medicines instead"
+            sub="Optional. You still choose each time whether to save a scanned medicine."
+            value={!!live?.real}
+            onChange={setReal}
+          />
+        ) : (
+          <T style={{ marginTop: 8, fontWeight: '700' }}>
+            Entering your own real medicines is not part of this test. It is the main focus of the next version of MedNest, so please use the practice medicines for now.
+          </T>
+        )}
       </Card>
 
       <Button title="Start: 1-minute questions" big onPress={() => router.push('/survey?stage=before')} />
