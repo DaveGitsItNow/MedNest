@@ -7,8 +7,15 @@ export function webAppUrl(): string {
   return process.env.EXPO_PUBLIC_WEB_URL ?? '';
 }
 
-export function inviteLink(code: string) {
-  return `${webAppUrl()}/join?code=${encodeURIComponent(code)}`;
+/**
+ * The link in an invite. When the person inviting is in the study, the link opens the study start page instead, so the
+ * person they invite sees the same information, answers the 1-minute questions and joins the study too. The code is kept
+ * and filled in after they create an account. `channel` keeps the inviter's recruiting channel (E2E for test accounts).
+ */
+export function inviteLink(code: string, study?: { channel: string | null }) {
+  const c = encodeURIComponent(code);
+  if (study) return `${webAppUrl()}/start?${study.channel ? `c=${encodeURIComponent(study.channel)}&` : ''}code=${c}`;
+  return `${webAppUrl()}/join?code=${c}`;
 }
 
 /** Opens the share sheet, or copies to the clipboard where there isn't one. Returns what happened. */

@@ -362,6 +362,26 @@ try {
     return 'the before-survey is ticked on the quick path; testing on my own drops the family step';
   });
 
+  await step('A study tester’s family invite brings the invited person into the study', async () => {
+    await C.getByRole('switch', { name: /testing on my own/ }).filter({ visible: true }).click(); // back to family mode
+    await C.goto(`${SITE}/circle`);
+    await C.getByRole('button', { name: 'Create and share an invite' }).filter({ visible: true }).click();
+    await C.getByText(/^[A-Z2-9]{8}$/).filter({ visible: true }).first().waitFor();
+    const copied = await C.evaluate(() => navigator.clipboard.readText()).catch(() => '');
+    const link = (copied.match(/https?:\/\/\S+/) ?? [''])[0];
+    if (!/\/start\?c=E2E&code=[A-Z2-9]{8}$/.test(link)) throw new Error(`invite link was not a study link: ${link || '(nothing copied)'}`);
+    const D = await mk({ name: 'Invitee', tz: 'America/New_York' });
+    try {
+      await D.goto(link);
+      await D.getByText('You were invited to a family circle.').filter({ visible: true }).first().waitFor();
+      await D.getByText('Medication Management Made Simple').filter({ visible: true }).first().waitFor();
+      await snap(D, 'study-invitee-start');
+    } finally {
+      await D.context().close();
+    }
+    return 'the invite opens the study start page with the code kept (E2E channel, so excluded from results)';
+  });
+
   await step('Finish: the tester can delete their account and everything in it', async () => {
     await C.goto(`${SITE}/study-end`);
     await C.getByText('What would you like to do now?').filter({ visible: true }).first().waitFor();

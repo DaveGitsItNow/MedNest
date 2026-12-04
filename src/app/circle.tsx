@@ -6,6 +6,7 @@ import { Button, Card, ConfirmButton, Header, Loading, Notice, Screen, T, Toggle
 import { useMyLinks, type LinkWithPeople } from '@/lib/data';
 import { useSession } from '@/lib/session';
 import { inviteLink, shareText } from '@/lib/share';
+import { inviteeChannel, studyId } from '@/lib/study';
 import { errorText, supabase } from '@/lib/supabase';
 import type { Invite } from '@/lib/types';
 
@@ -123,9 +124,12 @@ export default function Circle() {
     if (e) return setError(errorText(e));
     await loadInvites();
     const code = String(data);
+    const sid = studyId();
     const how = await shareText(
-      `${profile?.display_name} invited you to their MedNest family circle. Open the link, create an account, and they'll approve you. Code: ${code}`,
-      inviteLink(code),
+      sid
+        ? `${profile?.display_name} invited you to their MedNest family circle and to try MedNest with them. Open the link, answer 1 minute of questions, create an account, and they'll approve you. Code: ${code}`
+        : `${profile?.display_name} invited you to their MedNest family circle. Open the link, create an account, and they'll approve you. Code: ${code}`,
+      inviteLink(code, sid ? { channel: inviteeChannel(sid) } : undefined),
     );
     if (how === 'copied') setInfo('Invite link copied. Paste it into a text or email.');
   }
@@ -172,7 +176,11 @@ export default function Circle() {
             title="Share again"
             kind="secondary"
             onPress={async () => {
-              const how = await shareText(`Join my MedNest family circle. Code: ${inv.code}`, inviteLink(inv.code));
+              const sid = studyId();
+              const how = await shareText(
+                `Join my MedNest family circle. Code: ${inv.code}`,
+                inviteLink(inv.code, sid ? { channel: inviteeChannel(sid) } : undefined),
+              );
               if (how === 'copied') setInfo('Invite link copied.');
             }}
           />

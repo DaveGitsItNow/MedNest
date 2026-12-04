@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanChannel, cleanCode, newStudyId, OWN_MEDICINES_ENABLED, readStudy, setReal, startStudy, studyTasks } from './study.ts';
+import { cleanChannel, cleanCode, inviteeChannel, newStudyId, OWN_MEDICINES_ENABLED, readStudy, setReal, startStudy, studyTasks } from './study.ts';
 
 test('participant codes from the link are cleaned, odd ones dropped', () => {
   assert.equal(cleanCode(' p07 '), 'P07');
@@ -107,4 +107,14 @@ test('the quick path is short, ends with the survey, and leaves the missed-dose 
       }
     }
   }
+});
+
+test('an invited family member inherits the inviter’s recruiting channel; test accounts stay test accounts', () => {
+  assert.equal(inviteeChannel('JOSIE-ABC234'), 'JOSIE');
+  assert.equal(inviteeChannel('S-ABC234'), null);
+  assert.equal(inviteeChannel('P07'), null);
+  assert.equal(inviteeChannel('E2E-DAVE-REVIEW'), 'E2E');
+  assert.equal(inviteeChannel('E2E-ABC234'), 'E2E');
+  assert.equal(inviteeChannel(null), null);
+  assert.ok(cleanChannel(inviteeChannel('JOSIE-ABC234')) === 'JOSIE' && cleanChannel(inviteeChannel('E2E-X')) === 'E2E', 'inherited channels pass the link check');
 });

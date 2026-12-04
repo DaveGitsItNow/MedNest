@@ -87,6 +87,17 @@ function write(v: StudyState | null) {
 }
 
 /** Joins the study on this phone. A code in the link wins; otherwise an existing ID is kept. */
+/**
+ * The recruiting channel an invited family member inherits from the tester who invited them: the channel part of a
+ * channel ID (JOSIE-ABC234), E2E for automated-test and review codes (so their answers stay out of the results), or none.
+ */
+export function inviteeChannel(id: string | null | undefined): string | null {
+  if (!id) return null;
+  if (/^E2E/i.test(id)) return 'E2E';
+  const m = /^([A-Z0-9]{1,8})-[A-HJ-NP-Z2-9]{6}$/.exec(id);
+  return m && m[1] !== 'S' ? m[1] : null;
+}
+
 export function startStudy(code?: string | null, channel?: string | null): StudyState {
   const cur = readStudy();
   // ?p= is one person's exact code. ?c= is a channel shared by many people: each phone still gets its own ID, prefixed with the channel.
@@ -171,7 +182,7 @@ export function studyTasks(
           { key: 'before', title: 'Answer the 1-minute questions', sub: 'So we know your situation', done: f('before'), family: false, href: '/survey?stage=before' },
           { key: 'scan', title: 'Scan a medicine or supplement label', sub: s.real ? 'Your own bottle, or a practice label. One to three medicines is plenty.' : 'Use a practice label (Medicines → practice labels). One to three medicines is plenty.', done: f('scan'), family: false, href: '/scan' },
           { key: 'typed', title: 'Type in a medicine', sub: 'Use a made-up practice name. To compare with scanning', done: f('typed'), family: false, href: '/medicine' },
-          { key: 'family', title: 'Invite a family member', sub: 'Send them a link by text or email', done: facts.hasFamily, family: true, href: '/circle' },
+          { key: 'family', title: 'Invite a family member', sub: 'Send them a link by text or email. It brings them into the study too.', done: facts.hasFamily, family: true, href: '/circle' },
           { key: 'alerts', title: 'Turn on alerts and send a test', sub: 'In Settings; check it arrives', done: facts.testSent, family: false, href: '/settings' },
           { key: 'confirm', title: 'Confirm a dose', sub: 'Tap the button on Today when you take it', done: f('confirm'), family: false, href: '/today' },
           { key: 'missed', title: 'Leave one dose unconfirmed on purpose', sub: 'In Settings, set the family alert to 15 minutes. Add a medicine due in a few minutes (before about 10 PM) and don’t tap confirm. Your caregiver is alerted about 15 minutes after the dose time.', done: f('missed'), family: true, href: '/settings' },

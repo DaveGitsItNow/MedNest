@@ -2,7 +2,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 
 import { Button, Card, Logo, Screen, T, Toggle } from '@/components/ui';
-import { useSession } from '@/lib/session';
+import { cleanCode as cleanInviteCode } from '@/lib/invite';
+import { savePendingInvite, useSession } from '@/lib/session';
 import { OWN_MEDICINES_ENABLED, setReal, startStudy, STUDY_END_LABEL, type StudyState } from '@/lib/study';
 import { useStudy } from '@/lib/useStudy';
 import { APP_VERSION } from '@/lib/version';
@@ -10,7 +11,7 @@ import { APP_VERSION } from '@/lib/version';
 // The study link: /start (or /start?p=P07 with one person's code, or /start?c=JOSIE with a channel shared by many people). Turns on
 // study mode on this phone only, then asks the 1-minute grouping questions.
 export default function Start() {
-  const params = useLocalSearchParams<{ p?: string; c?: string }>();
+  const params = useLocalSearchParams<{ p?: string; c?: string; code?: string }>();
   const router = useRouter();
   const { session } = useSession();
   const [study, setStudy] = useState<StudyState | null>(null);
@@ -20,6 +21,12 @@ export default function Start() {
     setStudy(startStudy(params.p, params.c));
   }, [params.p, params.c]);
 
+  // Opened from a tester's family invite: keep the code so it is filled in after they create an account.
+  const invite = params.code ? cleanInviteCode(params.code) : '';
+  useEffect(() => {
+    if (invite.length === 8) savePendingInvite(invite);
+  }, [invite]);
+
   return (
     <Screen nav={false}>
       <Logo />
@@ -27,6 +34,12 @@ export default function Start() {
         Medication Management Made Simple
       </T>
       <T variant="muted">Version {APP_VERSION}.</T>
+      {invite.length === 8 ? (
+        <Card style={{ marginTop: 12 }}>
+          <T style={{ fontWeight: '700' }}>You were invited to a family circle.</T>
+          <T>Read below and answer the 1-minute questions, then create an account. Your invite code ({invite}) will be filled in for you.</T>
+        </Card>
+      ) : null}
 
       <Card style={{ marginTop: 12 }}>
         <T variant="h2" style={{ marginTop: 0 }}>
