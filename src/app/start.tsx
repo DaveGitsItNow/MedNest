@@ -43,7 +43,7 @@ export default function Start() {
 
       <Card style={{ marginTop: 12 }}>
         <T variant="h2" style={{ marginTop: 0 }}>
-          What you’ll do · about 10 minutes
+          What you’ll do in about 10 minutes
         </T>
         <T>1. Answer 1 minute of questions.</T>
         <T>2. Try a few quick tasks in MedNest.</T>
