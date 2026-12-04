@@ -220,7 +220,7 @@ export default function Survey() {
             />
             <Scale q="Today, how hard is it to keep medicines organized?" lo="Not hard" hi="Very hard" value={val('organize_difficulty')} onChange={set('organize_difficulty')} />
             <Scale
-              q="How hard is it to coordinate medicines with family?"
+              q="How hard is it to keep everyone who helps with medicines on the same page?"
               lo="Not hard"
               hi="Very hard"
               value={val('coordinate_difficulty')}
