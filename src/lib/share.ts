@@ -18,6 +18,11 @@ export function inviteLink(code: string, study?: { channel: string | null }) {
   return `${webAppUrl()}/join?code=${c}`;
 }
 
+/** The link a tester passes on so someone else can take part. Keeps the tester's recruiting channel; none for an ordinary tester. */
+export function studyLink(channel: string | null) {
+  return `${webAppUrl()}/start${channel ? `?c=${encodeURIComponent(channel)}` : ''}`;
+}
+
 /** Opens the share sheet, or copies to the clipboard where there isn't one. Returns what happened. */
 export async function shareText(message: string, url?: string): Promise<'shared' | 'copied' | 'failed'> {
   const text = url ? `${message}\n${url}` : message;

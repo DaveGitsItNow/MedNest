@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 
 import { Button, Card, ConfirmButton, Logo, Notice, Screen, T } from '@/components/ui';
+import { ShareStudy } from '@/components/ShareStudy';
 import { useSession } from '@/lib/session';
 import { clearStudy, endStudy, readStudy } from '@/lib/study';
 import { errorText, supabase } from '@/lib/supabase';
@@ -41,6 +42,11 @@ export default function StudyEnd() {
           <Button title="Answer the 3-minute survey" kind="secondary" onPress={() => router.push('/survey')} />
         </Notice>
       ) : null}
+
+      <Card>
+        <T style={{ fontWeight: '700' }}>Help us reach more families</T>
+        <ShareStudy />
+      </Card>
 
       <T variant="h2">What would you like to do now?</T>
       <Card>

@@ -383,6 +383,16 @@ try {
     return 'the invite opens the study start page with the code kept (E2E channel, so excluded from results)';
   });
 
+  await step('A study tester can share the test with anyone (plain study link, same channel)', async () => {
+    await C.goto(`${SITE}/today`);
+    await C.getByRole('button', { name: 'Share this test with someone' }).filter({ visible: true }).first().click();
+    await C.getByText(/Link copied/).filter({ visible: true }).first().waitFor();
+    const copied = await C.evaluate(() => navigator.clipboard.readText()).catch(() => '');
+    const link = (copied.match(/https?:\/\/\S+/) ?? [''])[0];
+    if (!link.endsWith('/start?c=E2E')) throw new Error(`share link was not the study link: ${link || '(nothing copied)'}`);
+    return 'copies the study start link, keeping the E2E channel (excluded from results)';
+  });
+
   await step('Finish: the tester can delete their account and everything in it', async () => {
     await C.goto(`${SITE}/study-end`);
     await C.getByText('What would you like to do now?').filter({ visible: true }).first().waitFor();

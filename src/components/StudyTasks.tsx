@@ -4,6 +4,7 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 
 import { OWN_MEDICINES_ENABLED, setManual, setReal, setSolo, STUDY_END_LABEL, studyTasks, type StudyState } from '@/lib/study';
+import { ShareStudy } from './ShareStudy';
 import { C } from './theme';
 import { Button, Card, T, Toggle } from './ui';
 
@@ -100,6 +101,7 @@ export function StudyTasks({
           {renderList(extras)}
         </View>
       ) : null}
+      <ShareStudy />
       {left === 0 || study.flags.after ? (
         <Button title="Finish the study" big onPress={() => router.push('/study-end')} />
       ) : null}
