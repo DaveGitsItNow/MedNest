@@ -43,14 +43,14 @@ export default function Start() {
 
       <Card style={{ marginTop: 12 }}>
         <T variant="h2" style={{ marginTop: 0 }}>
-          What you’ll do
+          What you’ll do · about 10 minutes
         </T>
         <T>1. Answer 1 minute of questions.</T>
-        <T>2. Try the quick path: a few tasks. The whole test takes about 10 minutes, surveys included. Extra tasks are optional.</T>
-        <T>3. Answer the 3-minute survey before {STUDY_END_LABEL}.</T>
+        <T>2. Try a few quick tasks in MedNest.</T>
+        <T>3. Answer a 3-minute survey by {STUDY_END_LABEL}.</T>
         <T>4. Keep MedNest or delete your account.</T>
         <T variant="small" style={{ marginTop: 8 }}>
-          No family member handy? You can play both roles yourself, using the practice medicines. Answer the surveys just once.
+          No family member to try it with? Play both roles yourself, using the practice medicines. Answer each survey only once.
         </T>
       </Card>
 
