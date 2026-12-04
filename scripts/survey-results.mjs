@@ -19,35 +19,41 @@ const table = (head, rows) => [row(head), row(head.map(() => '---')), ...rows.ma
 const pct = (n, d) => (d ? `${Math.round((100 * n) / d)}%` : '');
 // Rows from the automated end-to-end test carry an E2E study code; leave them out.
 const REAL = `coalesce(study_id, '') not like 'E2E%'`;
+// A "finished" survey answered its core questions. Headline numbers use finished surveys only, so a half-completed one
+// does not count as a full voice; those are counted and shown separately and their comments are still read.
+const DONE = {
+  before: (a = '') => `(${a}role is not null and ${a}organize_difficulty is not null and ${a}coordinate_difficulty is not null)`,
+  after: (a = '') => `(${a}ease is not null and ${a}clarity is not null and ${a}confidence is not null and ${a}peace_of_mind is not null and ${a}likely_to_use is not null)`,
+};
 
 const [before] = await q(`select count(*)::int as n,
   round(avg(organize_difficulty), 1) as organize, round(avg(coordinate_difficulty), 1) as coordinate,
   count(*) filter (where organize_difficulty >= 4 or coordinate_difficulty >= 4)::int as struggling,
   count(*) filter (where missed_frequency in ('monthly', 'weekly', 'more'))::int as misses_monthly_plus
-  from public.pilot_feedback where stage = 'before' and ${REAL}`);
+  from public.pilot_feedback where stage = 'before' and ${REAL} and ${DONE.before()}`);
 const methods = await q(`select m as method, count(*)::int as n from public.pilot_feedback, unnest(current_methods) m
-  where stage = 'before' and ${REAL} group by 1 order by 2 desc`);
+  where stage = 'before' and ${REAL} and ${DONE.before()} group by 1 order by 2 desc`);
 const [after] = await q(`select count(*)::int as n,
   round(avg(ease), 1) as ease, round(avg(clarity), 1) as clarity, round(avg(confidence), 1) as confidence,
   round(avg(peace_of_mind), 1) as family_value, round(avg(likely_to_use), 1) as adoption,
   count(*) filter (where independent = 'yes')::int as on_own, count(*) filter (where independent is not null)::int as independent_answered,
   count(*) filter (where scan_vs_typing in ('much_faster', 'faster'))::int as scan_faster,
   count(*) filter (where scan_vs_typing is not null and scan_vs_typing <> 'didnt_scan')::int as scanned
-  from public.pilot_feedback where stage = 'after' and ${REAL}`);
+  from public.pilot_feedback where stage = 'after' and ${REAL} and ${DONE.after()}`);
 const prices = await q(`select p.price,
   count(*) filter (where p.answer = 'yes')::int as yes, count(*) filter (where p.answer = 'maybe')::int as maybe,
   count(*) filter (where p.answer = 'no')::int as no
   from public.pilot_feedback f, lateral (values ('$1.99', f.pay_199), ('$3.99', f.pay_399), ('$5.99', f.pay_599)) as p(price, answer)
-  where f.stage = 'after' and p.answer is not null and ${REAL} group by 1 order by 1`);
+  where f.stage = 'after' and p.answer is not null and ${REAL} and ${DONE.after('f.')} group by 1 order by 1`);
 const discounts = await q(`select discount_choice as choice, count(*)::int as n, round(avg(invite_more), 1) as invite_more
-  from public.pilot_feedback where stage = 'after' and discount_choice is not null and ${REAL} group by 1 order by 2 desc`);
+  from public.pilot_feedback where stage = 'after' and discount_choice is not null and ${REAL} and ${DONE.after()} group by 1 order by 2 desc`);
 const structures = await q(`select m as structure, count(*)::int as n from public.pilot_feedback, unnest(pay_structures) m
-  where stage = 'after' and ${REAL} group by 1 order by 2 desc`);
+  where stage = 'after' and ${REAL} and ${DONE.after()} group by 1 order by 2 desc`);
 const maxPrice = await q(`select max_price as most, count(*)::int as n from public.pilot_feedback
-  where stage = 'after' and max_price is not null and ${REAL} group by 1
+  where stage = 'after' and max_price is not null and ${REAL} and ${DONE.after()} group by 1
   order by array_position(array['0', '1_99', '3_99', '5_99', 'more'], max_price)`);
 const whoPays = await q(`select who_pays as who, count(*)::int as n from public.pilot_feedback
-  where stage = 'after' and who_pays is not null and ${REAL} group by 1 order by 2 desc`);
+  where stage = 'after' and who_pays is not null and ${REAL} and ${DONE.after()} group by 1 order by 2 desc`);
 // Session integrity: which study IDs can be counted as one clean tester. These are flags for the analyst, nothing is deleted.
 const [clean] = await q(`with s as (
     select study_id,
@@ -73,14 +79,19 @@ const flagged = await q(`with s as (
     end as flag
   from s where befores > 1 or afters > 1 or (afters >= 1 and befores = 0)
     or (befores = 1 and afters = 1 and first_after - first_before < interval '10 minutes') order by 1`);
-// Pricing answers that cannot all be true at once (for example "only if it is free" plus a price, or a most-they-would-pay
-// below a price they said yes to). Counted for the analyst to read with care; nothing is removed.
+// Pricing answers that cannot all be true at once (a most-they-would-pay below a price they said yes to). Counted for the analyst to read with care; nothing is removed.
 const [conflicts] = await q(`select count(*)::int as n from public.pilot_feedback
   where stage = 'after' and ${REAL} and (
-    (pay_structures @> array['free_only'] and cardinality(pay_structures) > 1)
-    or (max_price = '0' and (pay_199 = 'yes' or pay_399 = 'yes' or pay_599 = 'yes'))
+    (max_price = '0' and (pay_199 = 'yes' or pay_399 = 'yes' or pay_599 = 'yes'))
     or (max_price = '1_99' and (pay_399 = 'yes' or pay_599 = 'yes'))
     or (max_price = '3_99' and pay_599 = 'yes'))`);
+const completeness = await q(`select stage,
+  count(*)::int as total,
+  count(*) filter (where case stage when 'before' then ${DONE.before()} else ${DONE.after()} end)::int as finished
+  from public.pilot_feedback where ${REAL} group by 1 order by 1`);
+// ZIP codes are grouped by their first three digits (the wider area) for the summary; the full ZIP stays in the database.
+const zips = await q(`select left(zip_code, 3) || '__' as area, count(*)::int as n from public.pilot_feedback
+  where stage = 'before' and zip_code is not null and ${REAL} and ${DONE.before()} group by 1 order by 2 desc, 1`);
 const [noId] = await q(`select count(*)::int as n from public.pilot_feedback where study_id is null and ${REAL}`);
 const entry = await q(`select method, outcome, count(*)::int as n,
   percentile_cont(0.5) within group (order by total_ms) / 1000.0 as median_s,
@@ -94,6 +105,9 @@ const fields = await q(`select f.field,
   where e.method = 'scan' and ${REAL} group by 1 order by 1`);
 const comments = await q(`select created_at::date as day, stage, coalesce(role, '') as role, comment from public.pilot_feedback
   where nullif(trim(comment), '') is not null and ${REAL} order by created_at`);
+// What people wrote in about how they would want to pay (every answer, finished or not: these are words, not scores).
+const payWords = await q(`select pay_other as words from public.pilot_feedback
+  where nullif(trim(pay_other), '') is not null and ${REAL} order by created_at`);
 // Who took part: the grouping ("bucket") questions from the before-survey.
 const groups = await q(`select g.question, g.answer, count(*)::int as n
   from public.pilot_feedback f, lateral (values ('Role', f.role), ('Age', f.age_band), ('Phone', f.device),
@@ -108,11 +122,11 @@ const byNetwork = await q(`select coalesce(case when b.invite_relation in ('fami
     when b.invite_relation is not null then 'arm’s length' end, 'not said') as network, count(*)::int as n,
   round(avg(a.ease), 1) as ease, round(avg(a.peace_of_mind), 1) as family_value, round(avg(a.likely_to_use), 1) as adoption
   from public.pilot_feedback a join public.pilot_feedback b on b.study_id = a.study_id and b.stage = 'before'
-  where a.stage = 'after' and a.study_id is not null and coalesce(a.study_id, '') not like 'E2E%' group by 1 order by 2 desc`);
+  where a.stage = 'after' and a.study_id is not null and coalesce(a.study_id, '') not like 'E2E%' and ${DONE.after('a.')} group by 1 order by 2 desc`);
 const byRole = await q(`select coalesce(role, 'not said') as role, count(*)::int as n,
   round(avg(ease), 1) as ease, round(avg(peace_of_mind), 1) as family_value, round(avg(likely_to_use), 1) as adoption,
   count(*) filter (where independent = 'yes')::int as on_own, count(*) filter (where independent is not null)::int as answered
-  from public.pilot_feedback where stage = 'after' and ${REAL} group by 1 order by 2 desc`);
+  from public.pilot_feedback where stage = 'after' and ${REAL} and ${DONE.after()} group by 1 order by 2 desc`);
 const [study] = await q(`select
   (select count(*) from public.study_participants)::int as joined,
   (select count(*) from public.study_participants where after_survey_at is not null)::int as finished,
@@ -166,6 +180,14 @@ const out = [
   '',
   ...table(['Who should pay', 'Responses'], whoPays.map((r) => [r.who, r.n])),
   '',
+  ...(payWords.length ? ['Their own words on paying:', ...payWords.map((w) => `- ${String(w.words).replace(/[\r\n|]+/g, ' ')}`), ''] : []),
+  '### How complete the surveys were',
+  ...table(['Survey', 'Submitted', 'Finished (core questions answered)', 'Half-finished'],
+    completeness.map((c) => [c.stage, c.total, c.finished, c.total - c.finished])),
+  '',
+  'Headline numbers above (problem severity, after-survey scores, price, group tables) use finished surveys only; half-finished ones are counted here and their comments are still shown below. Finished means: before-survey = which describes you, organizing and coordinating difficulty; after-survey = all five 1–5 ratings.',
+  '',
+  ...(zips.length ? ['### Where testers live (first three ZIP digits, finished before-surveys)', ...table(['ZIP area', 'Testers'], zips.map((z) => [z.area, z.n])), ''] : []),
   '### Session integrity (flags only, nothing is removed)',
   ...table(
     ['Study IDs seen', 'One before + one after', 'Submitted more than once', 'After without before', 'Before only (not finished)', 'After within 10 min of before', 'Answers with no study ID', 'Pricing answers that contradict each other'],

@@ -4,10 +4,10 @@ import { View } from 'react-native';
 
 import { Button, Card, Chip, Field, Logo, Notice, Screen, T } from '@/components/ui';
 import { useSession } from '@/lib/session';
-import { togglePayStructure } from '@/lib/payStructures';
 import { setStudyFlag, studyId } from '@/lib/study';
 import { errorText, supabase } from '@/lib/supabase';
 import { useStudy } from '@/lib/useStudy';
+import { checkZip, zipDigits } from '@/lib/zip';
 
 // Anonymous study surveys. Nothing is linked to an account, and no names,
 // health or medicine details are asked for. Testers who came through the study
@@ -106,8 +106,6 @@ const PAY_STRUCTURES: Opt<string>[] = [
   { v: 'individual', label: 'Each person pays for their own' },
   { v: 'household', label: 'One price for the whole family' },
   { v: 'organization', label: 'Paid by an organization (senior living, employer, insurer)' },
-  { v: 'free_only', label: 'Only if it is free' },
-  { v: 'other', label: 'Something else' },
 ];
 const MAX_PRICE: Opt<'0' | '1_99' | '3_99' | '5_99' | 'more'>[] = [
   { v: '0', label: '$0 (free only)' },
@@ -138,6 +136,8 @@ export default function Survey() {
   const [a, setA] = useState<Record<string, unknown>>({});
   const [methods, setMethods] = useState<string[]>([]);
   const [payStructures, setPayStructures] = useState<string[]>([]);
+  const [payOther, setPayOther] = useState('');
+  const [zip, setZip] = useState('');
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -148,7 +148,9 @@ export default function Survey() {
   async function submit() {
     setError(null);
     if (study && before && !a.role) return setError('Please answer “Which describes you?” so we can group the results.');
-    const answered = Object.keys(a).length + methods.length + payStructures.length + (comment.trim() ? 1 : 0);
+    const zipOk = before ? checkZip(zip) : null;
+    if (zipOk === 'bad') return setError('The ZIP code should be 5 digits. You can also leave it blank.');
+    const answered = Object.keys(a).length + methods.length + payStructures.length + (payOther.trim() ? 1 : 0) + (zipOk ? 1 : 0) + (comment.trim() ? 1 : 0);
     if (!answered) return setError('Answer at least one question, or leave a comment.');
     setBusy(true);
     const sid = studyId();
@@ -157,7 +159,11 @@ export default function Survey() {
       ...(sid ? { study_id: sid } : {}),
       ...Object.fromEntries(Object.entries(a).filter(([, v]) => v !== undefined)),
       ...(before && methods.length ? { current_methods: methods } : {}),
-      ...(!before && payStructures.length ? { pay_structures: payStructures } : {}),
+      ...(zipOk ? { zip_code: zipOk } : {}),
+      ...(!before && (payStructures.length || payOther.trim())
+        ? { pay_structures: payOther.trim() && !payStructures.includes('other') ? [...payStructures, 'other'] : payStructures }
+        : {}),
+      ...(!before && payOther.trim() ? { pay_other: payOther.trim() } : {}),
       comment: comment.trim() || null,
     });
     setBusy(false);
@@ -195,6 +201,16 @@ export default function Survey() {
           <>
             <Pick q="Your age" opts={AGE} value={val('age_band')} onChange={set('age_band')} />
             <Pick q="Which phone will you use?" opts={DEVICE} value={val('device')} onChange={set('device')} />
+            <Field
+              label="Your ZIP code (optional)"
+              hint="Only to see where testers live. Skip it if you are outside the US."
+              value={zip}
+              onChangeText={(t) => setZip(zipDigits(t))}
+              keyboardType="number-pad"
+              inputMode="numeric"
+              maxLength={5}
+              autoComplete="postal-code"
+            />
             <Scale q="How comfortable are you with phone apps?" lo="Not at all" hi="Very" value={val('tech_comfort')} onChange={set('tech_comfort')} />
             <Pick
               q="The family member you help, or who helps you, lives…"
@@ -304,10 +320,17 @@ export default function Survey() {
                   key={m.v}
                   label={m.label}
                   on={payStructures.includes(m.v)}
-                  onPress={() => setPayStructures((xs) => togglePayStructure(xs, m.v))}
+                  onPress={() => setPayStructures((xs) => (xs.includes(m.v) ? xs.filter((x) => x !== m.v) : [...xs, m.v]))}
                 />
               ))}
             </View>
+            <Field
+              label="Another way, or anything to add about paying (optional)"
+              hint="Please leave out names."
+              value={payOther}
+              onChangeText={setPayOther}
+              maxLength={140}
+            />
           </View>
           <Pick q="What is the most you would pay, per person, per month?" opts={MAX_PRICE} value={val('max_price')} onChange={set('max_price')} />
           <Pick q="Who should pay?" opts={WHO_PAYS} value={val('who_pays')} onChange={set('who_pays')} />

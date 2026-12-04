@@ -1,0 +1,30 @@
+name: Reset study data (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Leave empty to only count and back up. Type RESET STUDY DATA to clear survey answers, timings, participation rows and in-app feedback notes.'
+        required: false
+        default: ''
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN || secrets.SUPABASE_ACCESS_TOKEN_113026_1203A }}
+      CONFIRM: ${{ inputs.confirm }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: grep -E '^[A-Z_]+=' config/public.env >> "$GITHUB_ENV"
+      - run: node scripts/reset-study.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: study-backup
+          path: study-backup.json
+          if-no-files-found: ignore
+          retention-days: 30

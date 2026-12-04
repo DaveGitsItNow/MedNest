@@ -388,12 +388,27 @@ insert into pilot_feedback (stage, max_price) values ('after', '0');   -- a maxi
 select t_fails($$insert into pilot_feedback (stage, pay_structures) values ('after', array['bitcoin'])$$);
 select t_fails($$insert into pilot_feedback (stage, max_price) values ('after', '9_99')$$);
 select t_fails($$insert into pilot_feedback (stage, who_pays) values ('after', 'the government')$$);
-select t_fails($$insert into pilot_feedback (stage, pay_structures) values ('after', array['individual', 'household', 'organization', 'free_only', 'other', 'individual'])$$);
+select t_fails($$insert into pilot_feedback (stage, pay_structures) values ('after', array['individual', 'household', 'organization', 'other', 'individual'])$$);
+insert into pilot_feedback (stage, pay_structures, pay_other) values ('after', array['other'], 'Pay per family, billed yearly');
+select t_fails($$insert into pilot_feedback (stage, pay_other) values ('after', repeat('x', 141))$$);
 reset role;
 select t_eq((select count(*) from pilot_feedback where max_price = '3_99' and who_pays = 'split' and pay_structures = array['individual', 'household']), 1,
             'payment structures, maximum price and who pays are stored');
 select t_eq((select count(*) from pilot_feedback where max_price = '0'), 1, 'a maximum monthly price of $0 is accepted');
-delete from pilot_feedback where max_price is not null;
+select t_eq((select count(*) from pilot_feedback where pay_other = 'Pay per family, billed yearly'), 1, 'a write-in way of paying is stored');
+delete from pilot_feedback where max_price is not null or pay_other is not null;
+
+-- Optional ZIP code: exactly five digits, nothing else.
+set role anon;
+insert into pilot_feedback (stage, zip_code) values ('before', '97201');
+insert into pilot_feedback (stage, zip_code) values ('before', '02134');   -- a leading zero is kept
+select t_fails($$insert into pilot_feedback (stage, zip_code) values ('before', '9720')$$);
+select t_fails($$insert into pilot_feedback (stage, zip_code) values ('before', '97201-1234')$$);
+select t_fails($$insert into pilot_feedback (stage, zip_code) values ('before', '12 Main St')$$);
+select t_fails($$insert into pilot_feedback (stage, zip_code) values ('before', '')$$);
+reset role;
+select t_eq((select count(*) from pilot_feedback where zip_code in ('97201', '02134')), 2, 'five-digit ZIP codes are stored, leading zero kept');
+delete from pilot_feedback where zip_code is not null;
 
 -- Study mode: anonymous study codes, private participation, one after-survey alert ----
 set role anon;
