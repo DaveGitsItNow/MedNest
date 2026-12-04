@@ -58,11 +58,12 @@ export default function Start() {
         <T variant="h2" style={{ marginTop: 0 }}>
           General Info
         </T>
-        <T>• Anonymous: only a code from this phone, no personal details.</T>
+        <T>• Your answers are anonymous: they carry a code from this phone, not your name or contact details.</T>
         <T>• Use the same phone throughout; stop any time.</T>
-        <T>• Comments may be quoted anonymously, with no name, in a feasibility presentation, because your privacy matters.</T>
+        <T>• Your Privacy Matters: Comments may be quoted anonymously in a feasibility presentation.</T>
         <T>• Pre-release test: please don’t share screenshots or the link publicly.</T>
-        <T>• Not medical advice. Interaction results are simulated, for the made-up practice medicines only. MedNest does not currently check real medicines for interactions; those features are being integrated and refined.</T>
+        <T>• Not medical advice.</T>
+        <T>• Interaction results are simulated. MedNest does not currently check real medicines for interactions; those features are being integrated and refined.</T>
         {study ? (
           <T variant="small" style={{ marginTop: 8 }}>
             Your study code: {study.id}
