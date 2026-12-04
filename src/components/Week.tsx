@@ -6,6 +6,12 @@ import { friendlyDate } from '@/lib/time';
 import { C } from './theme';
 import { T } from './ui';
 
+/** Mon, Tue, … for a yyyy-mm-dd date. (The friendly label says "Yesterday", which cut to "Yes" in a narrow column.) */
+function weekdayShort(date: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });
+}
+
 /** Seven boxes, oldest to today, each with a count and a symbol so color isn't the only cue. */
 export function WeekStrip({ days, today }: { days: { date: string; slots: SlotView[] }[]; today: string }) {
   return (
@@ -21,7 +27,7 @@ export function WeekStrip({ days, today }: { days: { date: string; slots: SlotVi
         return (
           <View key={date} style={{ flex: 1, alignItems: 'center', gap: 4 }} accessibilityLabel={`${label}: ${ok} of ${tot} dose times confirmed`}>
             <T variant="small" style={{ fontSize: 13 }}>
-              {date === today ? 'Today' : label.split(',')[0].slice(0, 3)}
+              {date === today ? 'Today' : weekdayShort(date)}
             </T>
             <View
               style={{

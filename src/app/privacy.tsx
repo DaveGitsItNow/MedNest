@@ -40,7 +40,7 @@ export default function Privacy() {
       <Section title="What it doesn’t keep">
         <P>• Label photos. A photo you scan is read on your own phone and is never uploaded or saved.</P>
         <P>• Your location, contacts or anything else on your phone.</P>
-        <P>• Real medicines are optional. After a scan you can choose “Just testing the scan”, and nothing about that medicine is saved.</P>
+        <P>• Your own medicines. This test uses made-up practice medicines, so nothing about your own health is needed. After a scan you can still choose “Just testing the scan”, and nothing about that medicine is saved.</P>
       </Section>
 
       <Section title="Who can see your medicines">

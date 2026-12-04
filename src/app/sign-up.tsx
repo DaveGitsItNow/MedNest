@@ -115,7 +115,7 @@ export default function SignUp() {
       />
       <Toggle
         label="I agree to how MedNest uses my information"
-        sub="Adding real medicines is optional. Only you and family you approve see them, and you can delete everything at any time. MedNest doesn’t give medical advice."
+        sub="This test uses made-up practice medicines, so nothing about your own health is needed. Only you and family you approve see what you add, and you can delete everything at any time. MedNest doesn’t give medical advice."
         value={agree}
         onChange={setAgree}
       />

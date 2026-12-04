@@ -23,8 +23,8 @@ export default function Welcome() {
       <Notice kind="warn">
         <T style={{ fontWeight: '700' }}>Test version</T>
         <T variant="small">
-          Real medicines are optional. Scanned photos are read on your phone and never uploaded. MedNest records what you report; it doesn’t give
-          medical advice.
+          This test uses made-up practice medicines, so nothing about your own health is needed. Scanned photos are read on your phone and never
+          uploaded. MedNest records what you report; it doesn’t give medical advice.
         </T>
       </Notice>
       <Card style={{ marginTop: 8 }}>
