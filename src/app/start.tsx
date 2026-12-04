@@ -58,12 +58,11 @@ export default function Start() {
         <T variant="h2" style={{ marginTop: 0 }}>
           General Info
         </T>
-        <T>• Your answers are anonymous. They carry only a code from this phone, not your personal information.</T>
-        <T>• Please use the same phone for the whole study.</T>
-        <T>• Comments you write may be quoted anonymously in a feasibility presentation, with no name, because your privacy matters.</T>
-        <T>• You can stop at any time.</T>
-        <T>• MedNest is a pre-release test. Please don’t share screenshots or the link publicly.</T>
-        <T>• MedNest is a test app. It does not give medical advice. Interaction results are simulated examples that cover only the made-up practice medicines. MedNest does not currently check real medicines for interactions. Those features are currently being integrated and refined.</T>
+        <T>• Anonymous: only a code from this phone, no personal details.</T>
+        <T>• Use the same phone throughout; stop any time.</T>
+        <T>• Comments may be quoted anonymously, with no name, in a feasibility presentation, because your privacy matters.</T>
+        <T>• Pre-release test: please don’t share screenshots or the link publicly.</T>
+        <T>• Not medical advice. Interaction results are simulated, for the made-up practice medicines only. MedNest does not currently check real medicines for interactions; those features are being integrated and refined.</T>
         {study ? (
           <T variant="small" style={{ marginTop: 8 }}>
             Your study code: {study.id}
