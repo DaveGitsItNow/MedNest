@@ -33,5 +33,7 @@ $P -d mednest_test -f supabase/migrations/20261203000014_survey_pricing.sql
 $P -d mednest_test -f supabase/migrations/20261203000014_survey_pricing.sql
 $P -d mednest_test -f supabase/migrations/20261203000015_survey_zip.sql
 $P -d mednest_test -f supabase/migrations/20261203000015_survey_zip.sql
+$P -d mednest_test -f supabase/migrations/20261203000016_survey_time_alerts.sql
+$P -d mednest_test -f supabase/migrations/20261203000016_survey_time_alerts.sql
 $P -d mednest_test -f tests/db/rls_test.sql
 echo "ALL DATABASE TESTS PASSED"

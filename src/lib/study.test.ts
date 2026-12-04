@@ -89,3 +89,22 @@ test('entering real medicines is switched off for this beta, even if a phone has
     delete (globalThis as any).window;
   }
 });
+
+test('the quick path is short, ends with the survey, and leaves the missed-dose steps optional', () => {
+  const facts = { hasFamily: true, testSent: true };
+  const core = (role: 'patient' | 'caregiver', solo: boolean) =>
+    studyTasks(role, { solo, flags: {} }, facts).filter((t) => t.core).map((t) => t.key);
+  assert.deepEqual(core('patient', false), ['before', 'scan', 'family', 'alerts', 'confirm', 'after']);
+  assert.deepEqual(core('patient', true), ['before', 'scan', 'alerts', 'confirm', 'after']);
+  assert.deepEqual(core('caregiver', false), ['before', 'family', 'alerts', 'scan', 'after']);
+  for (const role of ['patient', 'caregiver'] as const) {
+    for (const solo of [false, true]) {
+      const all = studyTasks(role, { solo, flags: {} }, facts);
+      assert.ok(all.filter((t) => t.core).length <= 6, 'the quick path stays at six steps or fewer');
+      assert.ok(all.find((t) => t.key === 'after')!.core, 'the survey is on the quick path');
+      for (const k of ['missed', 'reminder_received', 'late_confirm', 'missed_alert', 'reminder_sent', 'late_seen', 'activity']) {
+        assert.ok(!all.find((t) => t.key === k)?.core, `${k} is an optional extra`);
+      }
+    }
+  }
+});

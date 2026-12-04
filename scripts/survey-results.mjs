@@ -97,6 +97,18 @@ const entry = await q(`select method, outcome, count(*)::int as n,
   percentile_cont(0.5) within group (order by total_ms) / 1000.0 as median_s,
   percentile_cont(0.5) within group (order by ocr_ms) / 1000.0 as median_read_s
   from public.entry_metrics where ${REAL} group by 1, 2 order by 1, 2`);
+// Whole-test time, where an alert was first seen (receipt, not just sending) and how far the missed-dose steps got. Finished after-surveys only.
+const FIXED = {
+  time_spent: { under_5: 'Under 5 minutes', '5_10': '5 to 10 minutes', '10_20': '10 to 20 minutes', over_20: 'More than 20 minutes' },
+  alert_receipt: { lock_screen: 'Lock screen or banner', in_app_only: 'Only after opening MedNest', never: 'Never arrived', not_tested: 'Did not try alerts' },
+  missed_steps: { all: 'Did all of them', part: 'Did some', skipped: 'Skipped them', no_time: 'Ran out of time' },
+};
+const fixed = {};
+for (const col of Object.keys(FIXED)) {
+  const rows = await q(`select ${col} as v, count(*)::int as n from public.pilot_feedback
+    where stage = 'after' and ${col} is not null and ${REAL} and ${DONE.after()} group by 1`);
+  fixed[col] = Object.entries(FIXED[col]).map(([k, label]) => [label, rows.find((r) => r.v === k)?.n ?? 0]);
+}
 const fields = await q(`select f.field,
   count(*) filter (where f.res = 'kept')::int as kept, count(*) filter (where f.res = 'corrected')::int as corrected,
   count(*) filter (where f.res in ('filled', 'empty'))::int as not_read
@@ -181,6 +193,13 @@ const out = [
   ...table(['Who should pay', 'Responses'], whoPays.map((r) => [r.who, r.n])),
   '',
   ...(payWords.length ? ['Their own words on paying:', ...payWords.map((w) => `- ${String(w.words).replace(/[\r\n|]+/g, ' ')}`), ''] : []),
+  '### Time taken, alert receipt and missed-dose steps (finished after-surveys)',
+  ...table(['About how long the whole test took', 'Responses'], fixed.time_spent),
+  '',
+  ...table(['Where an alert was first seen', 'Responses'], fixed.alert_receipt),
+  '',
+  ...table(['The missed-dose steps', 'Responses'], fixed.missed_steps),
+  '',
   '### How complete the surveys were',
   ...table(['Survey', 'Submitted', 'Finished (core questions answered)', 'Half-finished'],
     completeness.map((c) => [c.stage, c.total, c.finished, c.total - c.finished])),

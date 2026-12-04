@@ -33,9 +33,9 @@ export default function Start() {
           What you’ll do
         </T>
         <T>1. Answer 1 minute of questions.</T>
-        <T>2. Set up MedNest and try a short list of tasks, at your own pace.</T>
-        <T>3. Use it as you normally would, through {STUDY_END_LABEL}.</T>
-        <T>4. Answer a 3-minute survey. Then keep MedNest or delete your account.</T>
+        <T>2. Try a few tasks. The quick path takes about 10 minutes in all, surveys included. Extra tasks are optional.</T>
+        <T>3. Answer a 3-minute survey. You can keep using MedNest through {STUDY_END_LABEL} first if you like.</T>
+        <T>4. Then keep MedNest or delete your account.</T>
       </Card>
 
       <Card>

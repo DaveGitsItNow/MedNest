@@ -441,6 +441,18 @@ select t_eq((select count(*) from pilot_feedback where max_price = '0'), 1, 'a m
 select t_eq((select count(*) from pilot_feedback where pay_other = 'Pay per family, billed yearly'), 1, 'a write-in way of paying is stored');
 delete from pilot_feedback where max_price is not null or pay_other is not null;
 
+-- Time taken, where an alert was first seen, and how far the missed-dose steps got: fixed answers only.
+set role anon;
+insert into pilot_feedback (stage, time_spent, alert_receipt, missed_steps) values ('after', '5_10', 'lock_screen', 'all');
+insert into pilot_feedback (stage, alert_receipt) values ('after', 'not_tested');   -- each question stands alone
+insert into pilot_feedback (stage, time_spent) values ('after', 'over_20');
+select t_fails($$insert into pilot_feedback (stage, time_spent) values ('after', '3 minutes')$$);
+select t_fails($$insert into pilot_feedback (stage, alert_receipt) values ('after', 'it came by email')$$);
+select t_fails($$insert into pilot_feedback (stage, missed_steps) values ('after', 'maybe')$$);
+reset role;
+select t_eq((select count(*) from pilot_feedback where time_spent in ('5_10', 'over_20') or alert_receipt = 'not_tested'), 3, 'time taken and alert-receipt answers are stored');
+delete from pilot_feedback where time_spent is not null or alert_receipt is not null or missed_steps is not null;
+
 -- Optional ZIP code: exactly five digits, nothing else.
 set role anon;
 insert into pilot_feedback (stage, zip_code) values ('before', '97201');

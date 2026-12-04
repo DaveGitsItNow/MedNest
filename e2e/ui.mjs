@@ -355,11 +355,11 @@ try {
   await step('Study tester signs up and gets the study task card', async () => {
     await signUp(C, tess, 'patient');
     tessCreated = true;
-    await C.getByText(/Your tasks · 1 of 11 done/).filter({ visible: true }).first().waitFor();
+    await C.getByText(/Your tasks · 1 of 6 done/).filter({ visible: true }).first().waitFor();
     await C.getByRole('switch', { name: /testing on my own/ }).filter({ visible: true }).click();
-    await C.getByText(/Your tasks · 1 of 7 done/).filter({ visible: true }).first().waitFor();
+    await C.getByText(/Your tasks · 1 of 5 done/).filter({ visible: true }).first().waitFor();
     await snap(C, 'study-tasks');
-    return 'the before-survey is ticked; testing on my own drops the family step';
+    return 'the before-survey is ticked on the quick path; testing on my own drops the family step';
   });
 
   await step('Finish: the tester can delete their account and everything in it', async () => {

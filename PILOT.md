@@ -6,7 +6,7 @@ Thank you for helping test MedNest (version 1.23.0). Testing runs **from Friday,
 
 If you were given a participant code, use your personal link instead, e.g. `https://davegitsitnow.github.io/MedNest/start?p=P07`.
 
-The link asks 1 minute of questions (only the first is needed), then takes you into the app. A **MedNest study** card on your home screen lists your tasks and ticks them off as you go. On Sunday morning you'll get one alert asking for a 3-minute survey; after it you choose to **keep using MedNest** or **delete your account**.
+The link asks 1 minute of questions (only the first is needed), then takes you into the app. A **MedNest study** card on your home screen lists a quick path (about 10 minutes, surveys included) and optional extras, and ticks them off as you go. On Sunday morning you'll get one alert asking for a 3-minute survey; after it you choose to **keep using MedNest** or **delete your account**.
 
 Your answers are anonymous: they carry a code from your phone, not your name. Please use the same phone for the whole study.
 

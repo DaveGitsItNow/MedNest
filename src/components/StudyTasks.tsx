@@ -26,32 +26,12 @@ export function StudyTasks({
   const router = useRouter();
   const tasks = studyTasks(role, study, { hasFamily, testSent });
   const left = tasks.filter((t) => !t.done).length;
+  const quick = tasks.filter((t) => t.core);
+  const extras = tasks.filter((t) => !t.core);
 
-  return (
-    <Card style={{ borderWidth: 2, borderColor: C.primary }}>
-      <T style={{ fontSize: 15, fontWeight: '800', letterSpacing: 0.6, textTransform: 'uppercase', color: C.primary }}>MedNest study</T>
-      <T variant="h2" style={{ marginTop: 2, marginBottom: 2 }} accessibilityRole="header">
-        Your tasks · {tasks.length - left} of {tasks.length} done
-      </T>
-      <T variant="small">Testing runs through {STUDY_END_LABEL}. Do them in any order, at your own pace.</T>
-      <Toggle
-        label="I’m testing on my own"
-        sub="Skips the steps that need a family member"
-        value={study.solo}
-        onChange={setSolo}
-      />
-      {OWN_MEDICINES_ENABLED ? (
-        <Toggle
-          label="Use my own medicines"
-          sub={study.real ? 'On: scan your own bottles. You still choose each time whether to save.' : 'Off: the study uses made-up practice medicines'}
-          value={study.real}
-          onChange={setReal}
-        />
-      ) : (
-        <T variant="small" style={{ marginTop: 8 }}>This test uses made-up practice medicines. Using your own real medicines is planned for the next version.</T>
-      )}
-      <View style={{ marginTop: 8 }}>
-        {tasks.map((t, i) => (
+  const renderList = (list: typeof tasks) => (
+    <>
+        {list.map((t, i) => (
           <View
             key={t.key}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}
@@ -79,7 +59,47 @@ export function StudyTasks({
             </Pressable>
           </View>
         ))}
+    </>
+  );
+
+  return (
+    <Card style={{ borderWidth: 2, borderColor: C.primary }}>
+      <T style={{ fontSize: 15, fontWeight: '800', letterSpacing: 0.6, textTransform: 'uppercase', color: C.primary }}>MedNest study</T>
+      <T variant="h2" style={{ marginTop: 2, marginBottom: 2 }} accessibilityRole="header">
+        Your tasks · {quick.filter((t) => t.done).length} of {quick.length} done
+      </T>
+      <T variant="small">
+        The quick path below takes about 10 minutes. The optional extras are for anyone with more time. Testing runs through {STUDY_END_LABEL}.
+      </T>
+      <Toggle
+        label="I’m testing on my own"
+        sub="Skips the steps that need a family member"
+        value={study.solo}
+        onChange={setSolo}
+      />
+      {OWN_MEDICINES_ENABLED ? (
+        <Toggle
+          label="Use my own medicines"
+          sub={study.real ? 'On: scan your own bottles. You still choose each time whether to save.' : 'Off: the study uses made-up practice medicines'}
+          value={study.real}
+          onChange={setReal}
+        />
+      ) : (
+        <T variant="small" style={{ marginTop: 8 }}>This test uses made-up practice medicines. Using your own real medicines is planned for the next version.</T>
+      )}
+      <View style={{ marginTop: 8 }}>
+        <T style={{ fontWeight: '800', color: C.primary }}>Quick path · about 10 minutes</T>
+        {renderList(quick)}
       </View>
+      {extras.length ? (
+        <View style={{ marginTop: 12 }}>
+          <T style={{ fontWeight: '800', color: C.muted }}>
+            Optional extras · {extras.filter((t) => t.done).length} of {extras.length} done
+          </T>
+          <T variant="small">Only if you have more time. The missed-dose test needs about 15 minutes of waiting, so set it up first and check back later.</T>
+          {renderList(extras)}
+        </View>
+      ) : null}
       {left === 0 || study.flags.after ? (
         <Button title="Finish the study" big onPress={() => router.push('/study-end')} />
       ) : null}

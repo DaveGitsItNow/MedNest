@@ -145,7 +145,15 @@ export interface StudyTask {
   done: boolean;
   family: boolean;
   href: string;
+  /** Part of the quick path (about 10 minutes). The rest are optional extras. */
+  core: boolean;
 }
+
+/** The quick path for each kind of tester: the steps that show the main idea in about 10 minutes, surveys included. */
+const QUICK_PATH: Record<'patient' | 'caregiver', string[]> = {
+  patient: ['before', 'scan', 'family', 'alerts', 'confirm', 'after'],
+  caregiver: ['before', 'family', 'alerts', 'scan', 'after'],
+};
 
 /**
  * The tasks for each kind of tester. Family steps drop out for someone testing
@@ -157,7 +165,7 @@ export function studyTasks(
   facts: { hasFamily: boolean; testSent: boolean },
 ): StudyTask[] {
   const f = (k: string) => !!s.flags[k];
-  const all: StudyTask[] =
+  const all: Omit<StudyTask, 'core'>[] =
     role === 'patient'
       ? [
           { key: 'before', title: 'Answer the 1-minute questions', sub: 'So we know your situation', done: f('before'), family: false, href: '/survey?stage=before' },
@@ -185,7 +193,7 @@ export function studyTasks(
           { key: 'after', title: 'Answer the 3-minute survey', sub: `Any time before ${STUDY_END_LABEL}`, done: f('after'), family: false, href: '/survey' },
         ];
   // A tester can tick a step themselves if the app missed it (e.g. done on another phone).
-  const out = all.map((t) => (t.done || f(`manual:${t.key}`) ? { ...t, done: true } : t));
+  const out: StudyTask[] = all.map((t) => ({ ...t, core: QUICK_PATH[role].includes(t.key), done: t.done || f(`manual:${t.key}`) }));
   return s.solo ? out.filter((t) => !t.family) : out;
 }
 

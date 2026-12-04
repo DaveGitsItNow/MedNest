@@ -121,6 +121,24 @@ const WHO_PAYS: Opt<'person' | 'family_helper' | 'split' | 'organization' | 'nob
   { v: 'organization', label: 'An organization' },
   { v: 'nobody', label: 'Nobody; it should be free' },
 ];
+const TIME_SPENT: Opt<'under_5' | '5_10' | '10_20' | 'over_20'>[] = [
+  { v: 'under_5', label: 'Under 5 minutes' },
+  { v: '5_10', label: '5 to 10 minutes' },
+  { v: '10_20', label: '10 to 20 minutes' },
+  { v: 'over_20', label: 'More than 20 minutes' },
+];
+const ALERT_RECEIPT: Opt<'lock_screen' | 'in_app_only' | 'never' | 'not_tested'>[] = [
+  { v: 'lock_screen', label: 'On my phone’s lock screen or banner' },
+  { v: 'in_app_only', label: 'Only after I opened MedNest' },
+  { v: 'never', label: 'It never arrived' },
+  { v: 'not_tested', label: 'I didn’t try alerts' },
+];
+const MISSED_STEPS: Opt<'all' | 'part' | 'skipped' | 'no_time'>[] = [
+  { v: 'all', label: 'I did all of them' },
+  { v: 'part', label: 'I did some' },
+  { v: 'skipped', label: 'I skipped them' },
+  { v: 'no_time', label: 'I ran out of time' },
+];
 const PAY: Opt<'yes' | 'maybe' | 'no'>[] = [
   { v: 'yes', label: 'Yes' },
   { v: 'maybe', label: 'Maybe' },
@@ -301,6 +319,18 @@ export default function Survey() {
               onChange={set('peace_of_mind')}
             />
             <Scale q="How likely would you be to keep using it?" lo="Unlikely" hi="Very likely" value={val('likely_to_use')} onChange={set('likely_to_use')} />
+            {study ? (
+              <>
+                <Pick q="About how long did the whole test take you?" opts={TIME_SPENT} value={val('time_spent')} onChange={set('time_spent')} />
+                <Pick q="When a MedNest alert arrived, where did you first see it?" opts={ALERT_RECEIPT} value={val('alert_receipt')} onChange={set('alert_receipt')} />
+                <Pick
+                  q="The missed-dose steps (leave a dose, get a reminder, confirm late)"
+                  opts={MISSED_STEPS}
+                  value={val('missed_steps')}
+                  onChange={set('missed_steps')}
+                />
+              </>
+            ) : null}
           </>
         )}
       </Card>
