@@ -46,9 +46,9 @@ export default function Start() {
           What you’ll do
         </T>
         <T>1. Answer 1 minute of questions.</T>
-        <T>2. Try a few tasks. The quick path takes about 10 minutes in all, surveys included. Extra tasks are optional.</T>
-        <T>3. Answer a 3-minute survey. You can keep using MedNest through {STUDY_END_LABEL} first if you like.</T>
-        <T>4. Then keep MedNest or delete your account.</T>
+        <T>2. Try the quick path: a few tasks. The whole test takes about 10 minutes, surveys included. Extra tasks are optional.</T>
+        <T>3. Answer the 3-minute survey before {STUDY_END_LABEL}.</T>
+        <T>4. Keep MedNest or delete your account.</T>
         <T variant="small" style={{ marginTop: 8 }}>
           No family member handy? You can play both roles yourself, using the practice medicines. Answer the surveys just once.
         </T>
@@ -60,10 +60,10 @@ export default function Start() {
         </T>
         <T>• Your answers are anonymous. They carry only a code from this phone, not your personal information.</T>
         <T>• Please use the same phone for the whole study.</T>
-        <T>• Comments you write may be quoted anonymously in a feasibility presentation, with no name.</T>
+        <T>• Comments you write may be quoted anonymously in a feasibility presentation, with no name, because your privacy matters.</T>
         <T>• You can stop at any time.</T>
         <T>• MedNest is a pre-release test. Please don’t share screenshots or the link publicly.</T>
-        <T>• MedNest is a test app. It does not give medical advice. Interaction results are simulated examples that cover only the made-up practice medicines; MedNest does not check real medicines for interactions.</T>
+        <T>• MedNest is a test app. It does not give medical advice. Interaction results are simulated examples that cover only the made-up practice medicines. MedNest does not currently check real medicines for interactions; that is planned for a future version.</T>
         {study ? (
           <T variant="small" style={{ marginTop: 8 }}>
             Your study code: {study.id}
@@ -75,7 +75,7 @@ export default function Start() {
         <T variant="h2" style={{ marginTop: 0 }}>
           Medicines
         </T>
-        <T>You’ll use made-up practice medicines, so nothing about your own health is needed. Everything works the same way with them: scanning labels, reminders, invites and the simulated interaction check. You can do the whole study this way.</T>
+        <T>This test uses made-up practice medicines, so nothing about your health is needed. Scanning, reminders, invites and the simulated interaction check all work with them.</T>
         {OWN_MEDICINES_ENABLED ? (
           <Toggle
             label="Use my own medicines instead"
@@ -85,7 +85,7 @@ export default function Start() {
           />
         ) : (
           <T style={{ marginTop: 8, fontWeight: '700' }}>
-            Entering your own real medicines is not part of this test. It is the main focus of the next version of MedNest, so please use the practice medicines for now.
+            Real medicines aren’t part of this test. They’re the main focus of the next version.
           </T>
         )}
       </Card>
