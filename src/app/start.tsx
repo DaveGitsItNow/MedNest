@@ -75,7 +75,10 @@ export default function Start() {
         <T variant="h2" style={{ marginTop: 0 }}>
           Medicines
         </T>
-        <T>This test uses made-up practice medicines, so nothing about your health is needed. Scanning, reminders, invites and the simulated interaction check all work with them.</T>
+        <T>
+          <T style={{ fontWeight: '700' }}>Use the made-up practice medicines.</T> Nothing about your health is needed.
+        </T>
+        <T>Scanning, reminders, invites and the simulated interaction check all work with them.</T>
         {OWN_MEDICINES_ENABLED ? (
           <Toggle
             label="Use my own medicines instead"
@@ -84,9 +87,7 @@ export default function Start() {
             onChange={setReal}
           />
         ) : (
-          <T style={{ marginTop: 8, fontWeight: '700' }}>
-            Real medicines aren’t part of this test. They’re the main focus of the next version.
-          </T>
+          <T>Real medicines aren’t part of this test; they’re the main focus of the next version.</T>
         )}
       </Card>
 
