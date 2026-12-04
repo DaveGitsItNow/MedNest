@@ -63,7 +63,7 @@ export default function Start() {
         <T>• Comments you write may be quoted anonymously in a feasibility presentation, with no name, because your privacy matters.</T>
         <T>• You can stop at any time.</T>
         <T>• MedNest is a pre-release test. Please don’t share screenshots or the link publicly.</T>
-        <T>• MedNest is a test app. It does not give medical advice. Interaction results are simulated examples that cover only the made-up practice medicines. MedNest does not currently check real medicines for interactions; that is planned for a future version.</T>
+        <T>• MedNest is a test app. It does not give medical advice. Interaction results are simulated examples that cover only the made-up practice medicines. MedNest does not currently check real medicines for interactions. Those features are currently being integrated and refined.</T>
         {study ? (
           <T variant="small" style={{ marginTop: 8 }}>
             Your study code: {study.id}
