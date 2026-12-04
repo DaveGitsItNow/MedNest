@@ -3,7 +3,7 @@
     {
       "name": "Tested build is the expected commit",
       "ok": true,
-      "detail": "ab57306e2521bb73fba29a57c068a40518c3e9b1"
+      "detail": "0e1c880ff17d6895e216cb359ce650ec33a3a52b"
     },
     {
       "name": "Welcome page loads",
@@ -18,12 +18,12 @@
     {
       "name": "Patient adds two medicines with a dose time",
       "ok": true,
-      "detail": "dose time 7:55 PM Tom's time"
+      "detail": "dose time 11:14 PM Tom's time"
     },
     {
       "name": "Patient creates an invite",
       "ok": true,
-      "detail": "code HRBGSR66"
+      "detail": "code D374DCQR"
     },
     {
       "name": "Invite code can be corrected, typed and edited (regression)",
@@ -53,7 +53,7 @@
     {
       "name": "Patient confirms with one tap; caregiver sees it live",
       "ok": true,
-      "detail": "caregiver screen updated 1.1s after the tap, no reload"
+      "detail": "caregiver screen updated 1.0s after the tap, no reload"
     },
     {
       "name": "Confirmations persist after reload",
@@ -68,12 +68,12 @@
     {
       "name": "Patient moves a medicine to a new time; the confirmed dose stays (regression)",
       "ok": true,
-      "detail": "new 8:55 PM time appears for both; the confirmed earlier dose is unchanged"
+      "detail": "new 11:58 PM time appears for both; the confirmed earlier dose is unchanged"
     },
     {
       "name": "Caregiver sees the change history and adds a medicine for Tom",
       "ok": true,
-      "detail": "added for 9:55 PM Tom's time"
+      "detail": "added for 11:57 PM Tom's time"
     },
     {
       "name": "Tom is alerted and sees who added it (traceability)",
@@ -93,7 +93,7 @@
     {
       "name": "Scan a rx label on the device; check it; nothing saved",
       "ok": true,
-      "detail": "read \"Lisinopril\", \"10 mg\", 1 per dose in 1.3s (includes first-time download)"
+      "detail": "read \"Lisinopril\", \"10 mg\", 1 per dose in 1.8s (includes first-time download)"
     },
     {
       "name": "Scan a supplement label on the device; check it; nothing saved",
@@ -137,70 +137,70 @@
     }
   ],
   "log": [
-    "03:52:39Z  PASS  Tested build is the expected commit — ab57306e2521bb73fba29a57c068a40518c3e9b1",
-    "03:52:39Z  PASS  Welcome page loads",
-    "03:52:39Z  [Tom HTTP 404] GET https://davegitsitnow.github.io/MedNest/sign-up",
-    "03:52:39Z  [Tom console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/sign-up",
-    "03:52:42Z  PASS  Patient creates an account and lands on Today",
-    "03:52:42Z  [Tom HTTP 404] GET https://davegitsitnow.github.io/MedNest/medicines",
-    "03:52:42Z  [Tom console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/medicines",
-    "03:52:45Z  [Tom HTTP 404] GET https://davegitsitnow.github.io/MedNest/medicines",
-    "03:52:45Z  [Tom console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/medicines",
-    "03:52:46Z  [Tom HTTP 404] GET https://davegitsitnow.github.io/MedNest/today",
-    "03:52:46Z  [Tom console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/today",
-    "03:52:47Z  PASS  Patient adds two medicines with a dose time — dose time 7:55 PM Tom's time",
-    "03:52:47Z  PASS  Patient creates an invite — code HRBGSR66",
-    "03:52:47Z  [Dave HTTP 404] GET https://davegitsitnow.github.io/MedNest/join",
-    "03:52:47Z  [Dave console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/join?code=WRONG234",
-    "03:52:48Z  PASS  Invite code can be corrected, typed and edited (regression) — pre-filled, cleared, typed key by key, deleted and retyped",
-    "03:52:50Z  PASS  Caregiver signs up from the invite and requests to join",
-    "03:52:50Z  [Dave HTTP 404] GET https://davegitsitnow.github.io/MedNest/people",
-    "03:52:50Z  [Dave console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/people",
-    "03:52:51Z  PASS  Caregiver sees nothing before approval — shows \"waiting for approval\"",
-    "03:52:52Z  PASS  Patient sees the request live and approves",
-    "03:52:52Z  PASS  Caregiver sees Tom and his schedule",
-    "03:52:54Z  PASS  Patient confirms with one tap; caregiver sees it live — caregiver screen updated 1.1s after the tap, no reload",
-    "03:52:54Z  [Tom HTTP 404] GET https://davegitsitnow.github.io/MedNest/today",
-    "03:52:54Z  [Tom console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/today",
-    "03:52:54Z  [Dave HTTP 404] GET https://davegitsitnow.github.io/MedNest/person",
-    "03:52:54Z  [Dave console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/person?id=c7e74823-f09d-4fa5-ada2-41b9101f0249",
-    "03:52:55Z  PASS  Confirmations persist after reload",
-    "03:52:57Z  PASS  Undo reaches the caregiver live",
-    "03:52:59Z  PASS  Patient moves a medicine to a new time; the confirmed dose stays (regression) — new 8:55 PM time appears for both; the confirmed earlier dose is unchanged",
-    "03:53:01Z  [Dave HTTP 404] GET https://davegitsitnow.github.io/MedNest/person",
-    "03:53:01Z  [Dave console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/person?id=c7e74823-f09d-4fa5-ada2-41b9101f0249",
-    "03:53:02Z  PASS  Caregiver sees the change history and adds a medicine for Tom — added for 9:55 PM Tom's time",
-    "03:53:09Z  PASS  Tom is alerted and sees who added it (traceability)",
-    "03:53:10Z  PASS  Caregiver sends a reminder; patient receives it",
-    "03:53:11Z  [Dave HTTP 404] GET https://davegitsitnow.github.io/MedNest/people",
-    "03:53:11Z  [Dave console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/people",
-    "03:53:12Z  PASS  Patient removes the caregiver; access ends at once",
-    "03:53:14Z  PASS  Scan a rx label on the device; check it; nothing saved — read \"Lisinopril\", \"10 mg\", 1 per dose in 1.3s (includes first-time download)",
-    "03:53:15Z  PASS  Scan a supplement label on the device; check it; nothing saved — read \"Vitamin D3\", \"25 mcg (1,000 IU)\", 1 per dose in 0.8s (includes first-time download)",
-    "03:53:15Z  [Tess HTTP 404] GET https://davegitsitnow.github.io/MedNest/start",
-    "03:53:15Z  [Tess console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/start?p=E2E-MX8G70FT9ISL",
-    "03:53:16Z  PASS  Study link: the grouping question is needed, then answers are sent anonymously",
-    "03:53:16Z  PASS  Study testers can send feedback from any screen",
-    "03:53:16Z  [Tess HTTP 404] GET https://davegitsitnow.github.io/MedNest/sign-up",
-    "03:53:16Z  [Tess console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/sign-up",
-    "03:53:18Z  PASS  Study tester signs up and gets the study task card — the before-survey is ticked; testing on my own drops the family step",
-    "03:53:18Z  [Tess HTTP 404] GET https://davegitsitnow.github.io/MedNest/study-end",
-    "03:53:18Z  [Tess console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/study-end",
-    "03:53:19Z  [Tess HTTP 403] POST https://nthwmdfmpswwuhfqfkos.supabase.co/auth/v1/logout",
-    "03:53:19Z  [Tess console error] Failed to load resource: the server responded with a status of 403 () https://nthwmdfmpswwuhfqfkos.supabase.co/auth/v1/logout?scope=global",
-    "03:53:19Z  PASS  Finish: the tester can delete their account and everything in it",
-    "03:53:19Z  [Tom HTTP 404] GET https://davegitsitnow.github.io/MedNest/settings",
-    "03:53:19Z  [Tom console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/settings",
-    "03:53:20Z  PASS  Everyone else sees the regular app (no study screens) — no study tasks or feedback button for Tom",
-    "03:53:20Z  [Tom HTTP 404] GET https://davegitsitnow.github.io/MedNest/settings",
-    "03:53:20Z  [Tom console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/settings",
-    "03:53:20Z  [Tom HTTP 403] POST https://nthwmdfmpswwuhfqfkos.supabase.co/auth/v1/logout",
-    "03:53:20Z  [Tom console error] Failed to load resource: the server responded with a status of 403 () https://nthwmdfmpswwuhfqfkos.supabase.co/auth/v1/logout?scope=global",
-    "03:53:20Z  PASS  Tom's test account deleted from the app",
-    "03:53:20Z  [Dave HTTP 404] GET https://davegitsitnow.github.io/MedNest/settings",
-    "03:53:20Z  [Dave console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/settings",
-    "03:53:21Z  [Dave HTTP 403] POST https://nthwmdfmpswwuhfqfkos.supabase.co/auth/v1/logout",
-    "03:53:21Z  [Dave console error] Failed to load resource: the server responded with a status of 403 () https://nthwmdfmpswwuhfqfkos.supabase.co/auth/v1/logout?scope=global",
-    "03:53:21Z  PASS  Dave's test account deleted from the app"
+    "07:11:25Z  PASS  Tested build is the expected commit — 0e1c880ff17d6895e216cb359ce650ec33a3a52b",
+    "07:11:25Z  PASS  Welcome page loads",
+    "07:11:25Z  [Tom HTTP 404] GET https://davegitsitnow.github.io/MedNest/sign-up",
+    "07:11:25Z  [Tom console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/sign-up",
+    "07:11:27Z  PASS  Patient creates an account and lands on Today",
+    "07:11:27Z  [Tom HTTP 404] GET https://davegitsitnow.github.io/MedNest/medicines",
+    "07:11:27Z  [Tom console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/medicines",
+    "07:11:29Z  [Tom HTTP 404] GET https://davegitsitnow.github.io/MedNest/medicines",
+    "07:11:29Z  [Tom console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/medicines",
+    "07:11:31Z  [Tom HTTP 404] GET https://davegitsitnow.github.io/MedNest/today",
+    "07:11:31Z  [Tom console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/today",
+    "07:11:32Z  PASS  Patient adds two medicines with a dose time — dose time 11:14 PM Tom's time",
+    "07:11:32Z  PASS  Patient creates an invite — code D374DCQR",
+    "07:11:32Z  [Dave HTTP 404] GET https://davegitsitnow.github.io/MedNest/join",
+    "07:11:32Z  [Dave console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/join?code=WRONG234",
+    "07:11:33Z  PASS  Invite code can be corrected, typed and edited (regression) — pre-filled, cleared, typed key by key, deleted and retyped",
+    "07:11:35Z  PASS  Caregiver signs up from the invite and requests to join",
+    "07:11:35Z  [Dave HTTP 404] GET https://davegitsitnow.github.io/MedNest/people",
+    "07:11:35Z  [Dave console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/people",
+    "07:11:36Z  PASS  Caregiver sees nothing before approval — shows \"waiting for approval\"",
+    "07:11:36Z  PASS  Patient sees the request live and approves",
+    "07:11:38Z  PASS  Caregiver sees Tom and his schedule",
+    "07:11:39Z  PASS  Patient confirms with one tap; caregiver sees it live — caregiver screen updated 1.0s after the tap, no reload",
+    "07:11:39Z  [Tom HTTP 404] GET https://davegitsitnow.github.io/MedNest/today",
+    "07:11:39Z  [Tom console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/today",
+    "07:11:40Z  [Dave HTTP 404] GET https://davegitsitnow.github.io/MedNest/person",
+    "07:11:40Z  [Dave console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/person?id=3b159a3c-27f9-41cc-b3af-31027c501703",
+    "07:11:40Z  PASS  Confirmations persist after reload",
+    "07:11:42Z  PASS  Undo reaches the caregiver live",
+    "07:11:44Z  PASS  Patient moves a medicine to a new time; the confirmed dose stays (regression) — new 11:58 PM time appears for both; the confirmed earlier dose is unchanged",
+    "07:11:46Z  [Dave HTTP 404] GET https://davegitsitnow.github.io/MedNest/person",
+    "07:11:46Z  [Dave console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/person?id=3b159a3c-27f9-41cc-b3af-31027c501703",
+    "07:11:46Z  PASS  Caregiver sees the change history and adds a medicine for Tom — added for 11:57 PM Tom's time",
+    "07:11:55Z  PASS  Tom is alerted and sees who added it (traceability)",
+    "07:11:55Z  PASS  Caregiver sends a reminder; patient receives it",
+    "07:11:55Z  [Dave HTTP 404] GET https://davegitsitnow.github.io/MedNest/people",
+    "07:11:55Z  [Dave console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/people",
+    "07:11:55Z  PASS  Patient removes the caregiver; access ends at once",
+    "07:11:58Z  PASS  Scan a rx label on the device; check it; nothing saved — read \"Lisinopril\", \"10 mg\", 1 per dose in 1.8s (includes first-time download)",
+    "07:11:59Z  PASS  Scan a supplement label on the device; check it; nothing saved — read \"Vitamin D3\", \"25 mcg (1,000 IU)\", 1 per dose in 0.8s (includes first-time download)",
+    "07:11:59Z  [Tess HTTP 404] GET https://davegitsitnow.github.io/MedNest/start",
+    "07:11:59Z  [Tess console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/start?p=E2E-MX8NANEBBXOF",
+    "07:12:00Z  PASS  Study link: the grouping question is needed, then answers are sent anonymously",
+    "07:12:01Z  PASS  Study testers can send feedback from any screen",
+    "07:12:01Z  [Tess HTTP 404] GET https://davegitsitnow.github.io/MedNest/sign-up",
+    "07:12:01Z  [Tess console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/sign-up",
+    "07:12:03Z  PASS  Study tester signs up and gets the study task card — the before-survey is ticked; testing on my own drops the family step",
+    "07:12:03Z  [Tess HTTP 404] GET https://davegitsitnow.github.io/MedNest/study-end",
+    "07:12:03Z  [Tess console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/study-end",
+    "07:12:03Z  [Tess HTTP 403] POST https://nthwmdfmpswwuhfqfkos.supabase.co/auth/v1/logout",
+    "07:12:03Z  [Tess console error] Failed to load resource: the server responded with a status of 403 () https://nthwmdfmpswwuhfqfkos.supabase.co/auth/v1/logout?scope=global",
+    "07:12:03Z  PASS  Finish: the tester can delete their account and everything in it",
+    "07:12:03Z  [Tom HTTP 404] GET https://davegitsitnow.github.io/MedNest/settings",
+    "07:12:03Z  [Tom console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/settings",
+    "07:12:04Z  PASS  Everyone else sees the regular app (no study screens) — no study tasks or feedback button for Tom",
+    "07:12:04Z  [Tom HTTP 404] GET https://davegitsitnow.github.io/MedNest/settings",
+    "07:12:04Z  [Tom console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/settings",
+    "07:12:04Z  [Tom HTTP 403] POST https://nthwmdfmpswwuhfqfkos.supabase.co/auth/v1/logout",
+    "07:12:04Z  [Tom console error] Failed to load resource: the server responded with a status of 403 () https://nthwmdfmpswwuhfqfkos.supabase.co/auth/v1/logout?scope=global",
+    "07:12:04Z  PASS  Tom's test account deleted from the app",
+    "07:12:04Z  [Dave HTTP 404] GET https://davegitsitnow.github.io/MedNest/settings",
+    "07:12:04Z  [Dave console error] Failed to load resource: the server responded with a status of 404 () https://davegitsitnow.github.io/MedNest/settings",
+    "07:12:05Z  [Dave HTTP 403] POST https://nthwmdfmpswwuhfqfkos.supabase.co/auth/v1/logout",
+    "07:12:05Z  [Dave console error] Failed to load resource: the server responded with a status of 403 () https://nthwmdfmpswwuhfqfkos.supabase.co/auth/v1/logout?scope=global",
+    "07:12:05Z  PASS  Dave's test account deleted from the app"
   ]
 }
