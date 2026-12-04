@@ -366,10 +366,11 @@ try {
     await C.getByRole('switch', { name: /testing on my own/ }).filter({ visible: true }).click(); // back to family mode
     await C.goto(`${SITE}/circle`);
     await C.getByRole('button', { name: 'Create and share an invite' }).filter({ visible: true }).click();
-    await C.getByText(/^[A-Z2-9]{8}$/).filter({ visible: true }).first().waitFor();
+    const shown = (await C.getByText(/^[A-Z2-9]{8}$/).filter({ visible: true }).first().textContent()).trim();
+    await C.getByText(/Invite link copied/).filter({ visible: true }).first().waitFor(); // the copy happens after the code appears
     const copied = await C.evaluate(() => navigator.clipboard.readText()).catch(() => '');
     const link = (copied.match(/https?:\/\/\S+/) ?? [''])[0];
-    if (!/\/start\?c=E2E&code=[A-Z2-9]{8}$/.test(link)) throw new Error(`invite link was not a study link: ${link || '(nothing copied)'}`);
+    if (!link.endsWith(`/start?c=E2E&code=${shown}`)) throw new Error(`invite link was not a study link for ${shown}: ${link || '(nothing copied)'}`);
     const D = await mk({ name: 'Invitee', tz: 'America/New_York' });
     try {
       await D.goto(link);
