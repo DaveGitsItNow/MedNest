@@ -45,40 +45,19 @@ export default function Start() {
         <T variant="h2" style={{ marginTop: 0 }}>
           What you’ll do in about 10 minutes
         </T>
-        <T>1. Answer 1 minute of questions.</T>
-        <T>2. Try a few quick tasks in MedNest.</T>
-        <T>3. Answer a 3-minute survey by {STUDY_END_LABEL}.</T>
-        <T>4. Keep MedNest or delete your account.</T>
-        <T variant="small" style={{ marginTop: 8 }}>
-          No family member to try it with? Play both roles yourself, using the practice medicines. Answer each survey only once.
-        </T>
-      </Card>
-
-      <Card>
-        <T variant="h2" style={{ marginTop: 0 }}>
-          General Info
-        </T>
-        <T>• Your answers are anonymous: they carry a code from this phone, not your name or contact details.</T>
-        <T>• Use the same phone throughout; stop any time.</T>
-        <T>• Your Privacy Matters: Comments may be quoted anonymously in a feasibility presentation.</T>
-        <T>• Pre-release test: please don’t share screenshots or the link publicly.</T>
-        <T>• Not medical advice.</T>
-        <T>• Interaction results are simulated. MedNest does not currently check real medicines for interactions; those features are being integrated and refined.</T>
-        {study ? (
-          <T variant="small" style={{ marginTop: 8 }}>
-            Your study code: {study.id}
-          </T>
-        ) : null}
+        <T>• Answer 1 minute of questions.</T>
+        <T>• Try a few quick tasks in MedNest.</T>
+        <T>• Answer a 3-minute survey by {STUDY_END_LABEL}.</T>
+        <T>• Keep MedNest or delete your account.</T>
+        <T>• No family member to try it with? Play both roles yourself, using the practice medicines. Answer each survey only once.</T>
       </Card>
 
       <Card>
         <T variant="h2" style={{ marginTop: 0 }}>
           Medicines
         </T>
-        <T>
-          <T style={{ fontWeight: '700' }}>Use the made-up practice medicines.</T> Nothing about your health is needed.
-        </T>
-        <T>Scanning, reminders, invites and the simulated interaction check all work with them.</T>
+        <T>• Use the made-up practice medicines. Nothing about your health is needed.</T>
+        <T>• Scanning, reminders, invites and the simulated interaction check all work with them.</T>
         {OWN_MEDICINES_ENABLED ? (
           <Toggle
             label="Use my own medicines instead"
@@ -87,8 +66,24 @@ export default function Start() {
             onChange={setReal}
           />
         ) : (
-          <T>Real medicines aren’t part of this test; they’re the main focus of the next version.</T>
+          <T>• Real medicines aren’t part of this test; they’re the main focus of the next version.</T>
         )}
+      </Card>
+
+      <Card>
+        <T variant="h2" style={{ marginTop: 0 }}>
+          General Info
+        </T>
+        <T>• Your answers are anonymous: they carry a code from this phone, not your name or contact details.</T>
+        <T>• Pre-release test: please don’t share screenshots or the link publicly.</T>
+        <T>• Not medical advice.</T>
+        <T>• Interaction results are simulated. MedNest does not currently check real medicines for interactions; those features are being integrated and refined.</T>
+        <T>• Your Privacy Matters: Comments may be quoted anonymously in a feasibility presentation.</T>
+        {study ? (
+          <T variant="small" style={{ marginTop: 8 }}>
+            Your study code: {study.id}
+          </T>
+        ) : null}
       </Card>
 
       <Button title="Start: 1-minute questions" big onPress={() => router.push('/survey?stage=before')} />
