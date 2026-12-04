@@ -78,7 +78,7 @@ const DISTANCE: Opt<'same_home' | 'nearby' | 'far' | 'na'>[] = [
   { v: 'same_home', label: 'Same home' },
   { v: 'nearby', label: 'Under an hour away' },
   { v: 'far', label: 'An hour or more away' },
-  { v: 'na', label: 'No family involved' },
+  { v: 'na', label: 'No one else involved' },
 ];
 const TRIED: Opt<'using' | 'stopped' | 'never'>[] = [
   { v: 'using', label: 'Yes, I use one now' },
@@ -213,7 +213,7 @@ export default function Survey() {
             />
             <Scale q="How comfortable are you with phone apps?" lo="Not at all" hi="Very" value={val('tech_comfort')} onChange={set('tech_comfort')} />
             <Pick
-              q="The family member you help, or who helps you, lives…"
+              q="The person you help, or who helps you, lives…"
               opts={DISTANCE}
               value={val('family_distance')}
               onChange={set('family_distance')}
