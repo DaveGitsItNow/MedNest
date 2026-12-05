@@ -1,5 +1,6 @@
 import { Link } from 'expo-router';
 import React from 'react';
+import { Image, View } from 'react-native';
 
 import { Head, Row } from '@/components/IconBits';
 import { C } from '@/components/theme';
@@ -106,6 +107,9 @@ export default function About() {
       </Card>
 
       <T style={{ fontWeight: '700', textAlign: 'center' }}>Thank you for helping us build a better way to care, together.</T>
+      <View style={{ alignItems: 'center', marginTop: 12 }} aria-hidden>
+        <Image source={require('../../assets/mednest-about-icon.png')} style={{ width: 72, height: 72 }} accessible={false} />
+      </View>
 
       <Card style={{ marginTop: 14 }}>
         <T style={{ fontWeight: '700' }}>Safety and privacy</T>
