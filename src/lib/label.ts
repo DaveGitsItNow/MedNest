@@ -69,7 +69,7 @@ export function linesFromTsv(tsv: string): Line[] {
 }
 
 const STRENGTH =
-  /(\d+(?:[.,]\d+)*)\s?(mg|mcg|µg|ug|g|ml|iu|units?|%|meq)\b(?:\s?\/\s?(\d+(?:[.,]\d+)*)\s?(mg|mcg|ml)\b)?(\s*\(\s*\d[\d,.]*\s?(?:iu|mcg|mg)\s*\))?/i;
+  /(\d+(?:[.,]\d+)*)\s?(mg|mcg|µg|ug|g|ml|iu|units?|%|meq)\b(?:\s?\/\s?(\d+(?:[.,]\d+)*)\s?(mg|mcg|ml)\b)?(\s*\(\s*\d[\d,.]*\s?(?:iu|iv|lu|1u|mcg|mg)\s*\))?/i;
 const VERB = /^(?:directions?\s*:?\s*|suggested use\s*:?\s*|sig\s*:?\s*|use\s*:\s*)?(take|use|apply|inhale|instill|chew|dissolve|give|place|insert|spray|swallow)\b/i;
 const META =
   /\b(pharmacy|drug\s*#|rx\s*#|rx\s*:|rx\b\s*\d|date|filled|qty|quantity|refills?|dr\.|mfg|manufactured|discard|expires?|exp\b|lot\b|ndc|store|keep out|caution|warning|federal law|www\.|\.com|practice label|not a real)\b|\(\d{3}\)\s*\d{3}|\b\d{5}(?:-\d{4})?\b|\b(st|ave|blvd|rd|road|street)\b[.,]/i;
@@ -105,7 +105,7 @@ function strengthText(m: RegExpMatchArray) {
   const unit = (u: string) => (/^iu$/i.test(u) ? 'IU' : /^(µg|ug)$/i.test(u) ? 'mcg' : u.toLowerCase());
   let s = `${m[1]} ${unit(m[2])}`;
   if (m[3]) s += `/${m[3]} ${unit(m[4])}`;
-  if (m[5]) s += ` ${m[5].trim().replace(/\s+/g, ' ').replace(/\(\s*/, '(').replace(/\s*\)/, ')').replace(/iu\)/i, 'IU)')}`;
+  if (m[5]) s += ` ${m[5].trim().replace(/\s+/g, ' ').replace(/\(\s*/, '(').replace(/\s*\)/, ')').replace(/(?:iu|iv|lu|1u)\)/i, 'IU)')}`;
   return s;
 }
 
@@ -157,7 +157,10 @@ export function readLabel(lines: Line[]): LabelReading {
     if (META.test(l.text) && !/^[A-Z][A-Za-z]+\s+\d/.test(l.text)) continue;
     const m = l.text.match(STRENGTH);
     if (!m) continue;
-    strength = { value: strengthText(m), status: l.conf >= GOOD ? 'found' : 'check', note: l.conf >= GOOD ? undefined : 'Partly unclear in the photo' };
+    // "IU" in brackets is often read as "IV", "lU" or "1U": it is corrected, but the person is asked to check it.
+    const misread = !!m[5] && /(?:iv|lu|1u)\s*\)\s*$/i.test(m[5]);
+    const sure = l.conf >= GOOD && !misread;
+    strength = { value: strengthText(m), status: sure ? 'found' : 'check', note: sure ? undefined : 'Partly unclear in the photo' };
     const before = cleanName(l.text.slice(0, m.index).replace(FORM, ' '));
     if (before.length >= 3) {
       name = { value: before, status: l.conf >= GOOD ? 'found' : 'check', note: l.conf >= GOOD ? undefined : 'Partly unclear in the photo' };

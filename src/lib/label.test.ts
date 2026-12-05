@@ -129,3 +129,17 @@ test('second reading is used only when it finds more of the four details', () =>
   assert.equal(fieldsRead(readLabel(linesFromTsv(tsvOf('practice-tilted-auto')))), 0);
   assert.equal(pickFuller(tsvOf('practice-tilted-auto'), tsvOf('practice-tilted-block')), tsvOf('practice-tilted-block'));
 });
+
+test('strength with "IU" misread as "IV": corrected, but the person is asked to check it', () => {
+  const lines = (rows: string[]) => rows.map((text) => ({ text, conf: 95, height: 40 }));
+  const rows = (unit: string) => ['MEDNEST PRACTICE LABEL - NOT A REAL MEDICINE', 'PRACTICE NUTRITION', 'Mockavit D', `25 mcg (1,000 ${unit})`, '90 Softgels', 'Suggested use: Take 1 softgel daily with a meal.'];
+  const clean = readLabel(lines(rows('IU')));
+  assert.equal(clean.name.value, 'Mockavit D');
+  assert.equal(clean.strength.value, '25 mcg (1,000 IU)');
+  assert.equal(clean.strength.status, 'found');
+  for (const bad of ['IV', 'lU', '1U']) {
+    const r = readLabel(lines(rows(bad)));
+    assert.equal(r.strength.value, '25 mcg (1,000 IU)', bad);
+    assert.equal(r.strength.status, 'check', bad);
+  }
+});
