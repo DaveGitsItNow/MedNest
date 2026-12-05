@@ -249,7 +249,7 @@ export default function Settings() {
         }}
       />
       <Button title="Sign out" kind="secondary" onPress={signOut} />
-      <Button title="About this beta" kind="quiet" onPress={() => router.push('/about')} />
+      <Button title="About MedNest" kind="quiet" onPress={() => router.push('/about')} />
       <ConfirmButton
         title="Delete my account"
         confirmTitle="Delete my account and all my data"

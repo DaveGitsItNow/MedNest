@@ -33,7 +33,7 @@ export default function Welcome() {
         <Button title="Enter an invite code" kind="secondary" onPress={() => router.push('/join')} />
       </Card>
       <Link href="/about" style={{ color: C.primary, fontWeight: '700', textAlign: 'center', padding: 12 }}>
-        About this beta
+        About MedNest
       </Link>
     </Screen>
   );
