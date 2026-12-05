@@ -330,6 +330,11 @@ try {
     await C.getByText('Medication Management Made Simple').waitFor();
     await C.getByText(`Your study code: ${studyCode}`).waitFor();
     await snap(C, 'study-start');
+    // The About box under the logo opens the About page, and Back returns to the start page.
+    await C.getByRole('link', { name: 'About MedNest' }).filter({ visible: true }).click();
+    await C.getByText('About this beta').filter({ visible: true }).first().waitFor();
+    await C.getByRole('link', { name: /Back/ }).filter({ visible: true }).first().click();
+    await C.getByText(`Your study code: ${studyCode}`).waitFor();
     await C.getByRole('button', { name: 'Start: 1-minute questions' }).click();
     await C.getByRole('button', { name: 'Send answers' }).filter({ visible: true }).click();
     await C.getByText(/Please answer .Which describes you/).filter({ visible: true }).first().waitFor();

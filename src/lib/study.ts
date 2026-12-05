@@ -180,7 +180,7 @@ export function studyTasks(
     role === 'patient'
       ? [
           { key: 'before', title: 'Answer the 1-minute questions', sub: 'So we know your situation', done: f('before'), family: false, href: '/survey?stage=before' },
-          { key: 'scan', title: 'Scan a medicine or supplement label', sub: s.real ? 'Your own bottle, or a practice label. One to three medicines is plenty.' : 'Use a practice label (Medicines → practice labels). One to three medicines is plenty.', done: f('scan'), family: false, href: '/scan' },
+          { key: 'scan', title: 'Scan a medicine or supplement label', sub: s.real ? 'Your own bottle, or a practice label. One to three medicines is plenty.' : 'Pick a practice label. One to three medicines is plenty.', done: f('scan'), family: false, href: '/scan' },
           { key: 'typed', title: 'Type in a medicine', sub: 'Use a made-up practice name. To compare with scanning', done: f('typed'), family: false, href: '/medicine' },
           { key: 'family', title: 'Invite a family member', sub: 'Send them a link by text or email. It brings them into the study too.', done: facts.hasFamily, family: true, href: '/circle' },
           { key: 'alerts', title: 'Turn on alerts and send a test', sub: 'In Settings; check it arrives', done: facts.testSent, family: false, href: '/settings' },

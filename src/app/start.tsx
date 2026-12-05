@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { C } from '@/components/theme';
 import { Button, Card, Logo, Screen, T, Toggle } from '@/components/ui';
@@ -70,14 +70,27 @@ export default function Start() {
         Medication Management Made Simple
       </T>
       <T variant="muted">Version {APP_VERSION}.</T>
+      <Pressable accessibilityRole="link" accessibilityLabel="About MedNest" onPress={() => router.push('/about')}>
+        <Card style={[{ marginTop: 12 }, v.aboutCard]}>
+          <View aria-hidden>
+            <Ionicons name="people-circle-outline" size={30} color={C.primary} />
+          </View>
+          <T variant="h2" style={{ marginTop: 0, flex: 1 }}>
+            About MedNest
+          </T>
+          <View aria-hidden>
+            <Ionicons name="chevron-forward" size={22} color={C.faint} />
+          </View>
+        </Card>
+      </Pressable>
       {invite.length === 8 ? (
-        <Card style={{ marginTop: 12 }}>
+        <Card>
           <T style={{ fontWeight: '700' }}>You were invited to a family circle.</T>
           <T>Read below and answer the 1-minute questions, then create an account. Your invite code ({invite}) will be filled in for you.</T>
         </Card>
       ) : null}
 
-      <Card style={{ marginTop: 12 }}>
+      <Card>
         <Head icon="map-outline" color={C.primary}>
           What you’ll do in about 10 minutes
         </Head>
@@ -150,6 +163,7 @@ export default function Start() {
 }
 
 const v = StyleSheet.create({
+  aboutCard: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.line },
   plain: { width: 34, alignItems: 'center' },
