@@ -462,6 +462,15 @@ reset role;
 select t_eq((select count(*) from pilot_feedback where tried_with in ('played_both', 'real_person')), 2, 'who the family steps were tried with is stored');
 delete from pilot_feedback where tried_with is not null or time_spent is not null;
 
+-- The one feature a tester would most like added: free text, at most 140 characters, counts as an answer on its own.
+set role anon;
+insert into pilot_feedback (stage, top_feature) values ('after', 'Refill reminders from the pharmacy');
+select t_fails($$insert into pilot_feedback (stage, top_feature) values ('after', repeat('x', 141))$$);
+select t_fails($$insert into pilot_feedback (stage, top_feature) values ('after', '   ')$$);
+reset role;
+select t_eq((select count(*) from pilot_feedback where top_feature is not null), 1, 'the one feature to add is stored; blank or over-long answers are refused');
+delete from pilot_feedback where top_feature is not null;
+
 -- Optional ZIP code: exactly five digits, nothing else.
 set role anon;
 insert into pilot_feedback (stage, zip_code) values ('before', '97201');

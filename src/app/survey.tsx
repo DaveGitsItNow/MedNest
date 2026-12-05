@@ -162,6 +162,7 @@ export default function Survey() {
   const [payOther, setPayOther] = useState('');
   const [zip, setZip] = useState('');
   const [comment, setComment] = useState('');
+  const [topFeature, setTopFeature] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -173,7 +174,7 @@ export default function Survey() {
     if (study && before && !a.role) return setError('Please answer “Which describes you?” so we can group the results.');
     const zipOk = before ? checkZip(zip) : null;
     if (zipOk === 'bad') return setError('The ZIP code should be 5 digits. You can also leave it blank.');
-    const answered = Object.keys(a).length + methods.length + payStructures.length + (payOther.trim() ? 1 : 0) + (zipOk ? 1 : 0) + (comment.trim() ? 1 : 0);
+    const answered = Object.keys(a).length + methods.length + payStructures.length + (payOther.trim() ? 1 : 0) + (zipOk ? 1 : 0) + (!before && topFeature.trim() ? 1 : 0) + (comment.trim() ? 1 : 0);
     if (!answered) return setError('Answer at least one question, or leave a comment.');
     setBusy(true);
     const sid = studyId();
@@ -187,6 +188,7 @@ export default function Survey() {
         ? { pay_structures: payOther.trim() && !payStructures.includes('other') ? [...payStructures, 'other'] : payStructures }
         : {}),
       ...(!before && payOther.trim() ? { pay_other: payOther.trim() } : {}),
+      ...(!before && topFeature.trim() ? { top_feature: topFeature.trim() } : {}),
       comment: comment.trim() || null,
     });
     setBusy(false);
@@ -391,6 +393,15 @@ export default function Survey() {
         </Card>
       ) : null}
 
+      {!before ? (
+        <Field
+          label="What one thing would you most like MedNest to add?"
+          value={topFeature}
+          onChangeText={setTopFeature}
+          maxLength={140}
+          placeholder="One feature, in your words"
+        />
+      ) : null}
       <Field
         label="Anything else? (one line, optional). We may quote it anonymously in a feasibility presentation, so please leave out names."
         value={comment}

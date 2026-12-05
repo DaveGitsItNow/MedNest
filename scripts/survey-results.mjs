@@ -121,6 +121,9 @@ const comments = await q(`select created_at::date as day, stage, coalesce(role, 
 // What people wrote in about how they would want to pay (every answer, finished or not: these are words, not scores).
 const payWords = await q(`select pay_other as words from public.pilot_feedback
   where nullif(trim(pay_other), '') is not null and ${REAL} order by created_at`);
+// The one thing each tester would most like added, in their own words (every answer, finished or not).
+const topFeatures = await q(`select top_feature as words from public.pilot_feedback
+  where nullif(trim(top_feature), '') is not null and ${REAL} order by created_at`);
 // Who took part: the grouping ("bucket") questions from the before-survey.
 const groups = await q(`select g.question, g.answer, count(*)::int as n
   from public.pilot_feedback f, lateral (values ('Role', f.role), ('Age', f.age_band), ('Phone', f.device),
@@ -194,6 +197,7 @@ const out = [
   ...table(['Who should pay', 'Responses'], whoPays.map((r) => [r.who, r.n])),
   '',
   ...(payWords.length ? ['Their own words on paying:', ...payWords.map((w) => `- ${String(w.words).replace(/[\r\n|]+/g, ' ')}`), ''] : []),
+  ...(topFeatures.length ? ['### The one thing testers most want added (their own words)', ...topFeatures.map((w) => `- ${String(w.words).replace(/[\r\n|]+/g, ' ')}`), ''] : []),
   '### Time taken, alert receipt and missed-dose steps (finished after-surveys)',
   ...table(['Who the family steps were tried with', 'Responses'], fixed.tried_with),
   '',

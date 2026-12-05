@@ -33,7 +33,7 @@ export default function About() {
 
       <Card>
         <T style={{ fontWeight: '700' }}>Not in this beta</T>
-        <T variant="small">• Using your own real medicines. This test uses made-up practice medicines. Real medicines are the main focus of the next version.</T>
+        <T variant="small">• Real medicines. Not part of this test; the main focus of the next version.</T>
         <T variant="small">• Real drug-interaction checks. They need a licensed clinical database. This test shows clearly marked, simulated examples for the practice medicines only.</T>
         <T variant="small">• The iPhone app. On iPhone, add this site to your Home Screen to get notifications.</T>
       </Card>

@@ -73,7 +73,7 @@ export function StudyTasks({
         The quick path below takes about 10 minutes. The optional extras are for anyone with more time. Testing runs through {STUDY_END_LABEL}.
       </T>
       <T variant="small" style={{ marginTop: 6 }}>
-        No family member handy? Play both roles yourself with the practice medicines, and answer the surveys just once.
+        No family member to try it with? Play both roles yourself, using the practice medicines. Answer each survey only once.
       </T>
       <Toggle
         label="I’m testing on my own"
@@ -89,7 +89,7 @@ export function StudyTasks({
           onChange={setReal}
         />
       ) : (
-        <T variant="small" style={{ marginTop: 8 }}>This test uses made-up practice medicines. Using your own real medicines is planned for the next version.</T>
+        <T variant="small" style={{ marginTop: 8 }}>Real medicines aren’t part of this test; they’re the main focus of the next version.</T>
       )}
       <View style={{ marginTop: 8 }}>
         <T style={{ fontWeight: '800', color: C.primary }}>Quick path · about 10 minutes</T>
