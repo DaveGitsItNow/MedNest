@@ -13,7 +13,7 @@ function Label({ m, i }: { m: PracticeMedicine; i: number }) {
         width: 330,
         padding: 14,
         borderWidth: 2,
-        borderStyle: 'dashed',
+        borderStyle: 'solid',
         borderColor: '#163FA0',
         backgroundColor: '#FFFFFF',
         alignItems: rx ? 'flex-start' : 'center',

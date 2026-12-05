@@ -69,9 +69,8 @@ export function drawPracticeLabel(m: PracticeMedicine, i: number): Promise<Blob>
   ctx.fillRect(0, 0, W, height);
   ctx.strokeStyle = '#163FA0';
   ctx.lineWidth = 6;
-  ctx.setLineDash([24, 14]);
+  // A solid border only: a dashed one is read as stray characters and makes the reader drop the directions line.
   ctx.strokeRect(4, 4, W - 8, height - 8);
-  ctx.setLineDash([]);
   ctx.textBaseline = 'top';
   let y = pad;
   rows.forEach((r, n) => {
