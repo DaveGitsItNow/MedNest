@@ -1,6 +1,7 @@
 // Finishes the static web build for hosting on GitHub Pages (or any static host):
 // adds the app manifest and iPhone home-screen tags, and a 404.html so deep links work.
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { NAMED_ADDRESSES, namedAddressPage } from './named-address.mjs';
 
 const base = process.env.EXPO_PUBLIC_BASE_URL || '';
 const dist = 'dist';
@@ -44,6 +45,11 @@ if (!html.includes('manifest.webmanifest')) html = html.replace('</head>', `    
 html = html.replace(/<title>[^<]*<\/title>/, '<title>MedNest</title>');
 writeFileSync(indexPath, html);
 copyFileSync(indexPath, `${dist}/404.html`);
+// Shareable names for the study link, e.g. .../MedNest/Beta_v01.23 (see named-address.mjs).
+for (const name of NAMED_ADDRESSES) {
+  mkdirSync(`${dist}/${name}`, { recursive: true });
+  writeFileSync(`${dist}/${name}/index.html`, namedAddressPage(base));
+}
 writeFileSync(`${dist}/.nojekyll`, '');
 writeFileSync(`${dist}/version.json`, JSON.stringify({ commit, builtAt: new Date().toISOString() }));
 console.log('Web build finished for base', base || '/');

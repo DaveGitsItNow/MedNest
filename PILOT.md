@@ -2,7 +2,9 @@
 
 Thank you for helping test MedNest (version 1.23.0). Testing runs **from Friday, Dec 4 at 8 PM Pacific to Monday, Dec 7 at 3 PM Pacific**. It takes about 10 minutes for the quick path, more if you try the extras, at your own pace. You'll need your own phone, and ideally a family member on theirs (you can also test on your own).
 
-**Start here:** https://davegitsitnow.github.io/MedNest/start
+**Start here:** [MedNest Beta_v01.23](https://davegitsitnow.github.io/MedNest/Beta_v01.23)
+
+Plain address, if your app does not show links: https://davegitsitnow.github.io/MedNest/Beta_v01.23
 
 If you were given a participant code, use your personal link instead, e.g. `https://davegitsitnow.github.io/MedNest/start?p=P07`.
 

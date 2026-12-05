@@ -8,7 +8,7 @@
     "web": "expo start --web",
     "build:web": "expo export --platform web && node scripts/postbuild-web.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test src/lib/time.test.ts src/lib/day.test.ts src/lib/invite.test.ts src/lib/changes.test.ts src/lib/activity.test.ts src/lib/label.test.ts src/lib/practice.test.ts src/lib/practiceLabel.test.ts src/lib/study.test.ts src/lib/zip.test.ts src/lib/version.test.ts supabase/functions/send-push/classify.test.ts"
+    "test": "node --experimental-strip-types --test src/lib/time.test.ts src/lib/day.test.ts src/lib/invite.test.ts src/lib/changes.test.ts src/lib/activity.test.ts src/lib/label.test.ts src/lib/practice.test.ts src/lib/practiceLabel.test.ts src/lib/study.test.ts src/lib/zip.test.ts src/lib/version.test.ts supabase/functions/send-push/classify.test.ts scripts/named-address.test.mjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~57.0.19",

@@ -325,6 +325,14 @@ try {
   // answers carry an E2E code, which the results report leaves out.
   C = await mk(tess);
   const studyCode = `E2E-${tag}`.toUpperCase().slice(0, 20);
+  await step('Named address: /Beta_v01.23 opens the study start page and keeps the code', async () => {
+    await C.goto(`${SITE}/Beta_v01.23?p=${studyCode}`);
+    await C.getByText(`Your study code: ${studyCode}`).waitFor();
+    if (!C.url().includes(`/start?p=${studyCode}`)) throw new Error(`ended on ${C.url()}, not the start page with the code`);
+    await C.goto(`${SITE}/beta_v01.23?c=E2E`);
+    await C.getByText('Medication Management Made Simple').waitFor();
+    if (!C.url().includes('/start?c=E2E')) throw new Error(`lowercase name ended on ${C.url()}`);
+  });
   await step('Study link: the grouping question is needed, then answers are sent anonymously', async () => {
     await C.goto(`${SITE}/start?p=${studyCode}`);
     await C.getByText('Medication Management Made Simple').waitFor();
