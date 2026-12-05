@@ -250,6 +250,16 @@ export function readLabel(lines: Line[]): LabelReading {
   };
 }
 
+/** How many of the four details the scan form is built around (name, strength, directions, how many per dose) were read at all. */
+export function fieldsRead(r: LabelReading): number {
+  return [r.name.value, r.strength.value, r.directions.value, r.unitsPerDose.value].filter((v) => v !== null && v !== '').length;
+}
+
+/** Given two readings of the same photo (as OCR TSV), keep the first unless the second found more of the four details. */
+export function pickFuller(first: string, second: string): string {
+  return fieldsRead(readLabel(linesFromTsv(second))) > fieldsRead(readLabel(linesFromTsv(first))) ? second : first;
+}
+
 /** Which fields the person changed after the scan: the accuracy measure for testing. */
 export function compareToReading(r: LabelReading, final: { name: string; strength: string; instructions: string; unitsPerDose: number; doseTimes: string[] }) {
   const norm = (s: string | null | undefined) => (s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');

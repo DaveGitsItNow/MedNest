@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { compareToReading, linesFromTsv, readLabel, unclearFields } from './label.ts';
+import { compareToReading, fieldsRead, linesFromTsv, pickFuller, readLabel, unclearFields } from './label.ts';
 
 const read = (f: string) => readLabel(linesFromTsv(readFileSync(new URL(`./fixtures/${f}.tsv`, import.meta.url), 'utf8')));
 
@@ -109,4 +109,23 @@ test('unclearFields lists what the person must double-check before saving a scan
       strength: { value: null, status: 'missing' }, directions: { value: null, status: 'missing' } }),
     [],
   );
+});
+
+const tsvOf = (f: string) => readFileSync(new URL(`./fixtures/${f}.tsv`, import.meta.url), 'utf8');
+
+test('vitamin practice label: the auto layout keeps the big product name that single-block reading drops', () => {
+  const auto = readLabel(linesFromTsv(tsvOf('practice-vitamin-auto')));
+  assert.equal(auto.name.value, 'Mockavit D');
+  assert.equal(auto.strength.value, '25 mcg (1,000 IU)');
+  assert.equal(fieldsRead(auto), 4);
+  // single-block reading of the same picture takes the small brand line as the name: why the app reads with auto layout first
+  assert.equal(readLabel(linesFromTsv(tsvOf('practice-vitamin-block'))).name.value, 'Practice Nutrition');
+});
+
+test('second reading is used only when it finds more of the four details', () => {
+  // a complete first reading stays, even if the second is also complete
+  assert.equal(pickFuller(tsvOf('practice-vitamin-auto'), tsvOf('practice-vitamin-block')), tsvOf('practice-vitamin-auto'));
+  // a tilted photo the auto layout cannot read: the single-block reading is kept
+  assert.equal(fieldsRead(readLabel(linesFromTsv(tsvOf('practice-tilted-auto')))), 0);
+  assert.equal(pickFuller(tsvOf('practice-tilted-auto'), tsvOf('practice-tilted-block')), tsvOf('practice-tilted-block'));
 });

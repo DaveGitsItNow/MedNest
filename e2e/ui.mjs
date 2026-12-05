@@ -332,7 +332,7 @@ try {
     await snap(C, 'study-start');
     // The About box under the logo opens the About page, and Back returns to the start page.
     await C.getByRole('link', { name: 'About MedNest' }).filter({ visible: true }).click();
-    await C.getByText('About this beta').filter({ visible: true }).first().waitFor();
+    await C.getByText('Why MedNest?').filter({ visible: true }).first().waitFor();
     await C.getByRole('link', { name: /Back/ }).filter({ visible: true }).first().click();
     await C.getByText(`Your study code: ${studyCode}`).waitFor();
     await C.getByRole('button', { name: 'Start: 1-minute questions' }).click();
@@ -372,6 +372,7 @@ try {
     for (const [button, expect] of [
       ['Testamol 20 mg', { name: 'Testamol', strength: '20 mg', units: '1', directions: /twice daily/i }],
       ['Mockavit D 25 mcg (1,000 IU)', { name: 'Mockavit D', strength: '25 mcg (1,000 IU)', units: '1', directions: /softgel/i }],
+      ['Imaginesium 400 mg', { name: 'Imaginesium', strength: '400 mg', units: '2', directions: /2 capsules/i }],
     ]) {
       await C.goto(`${SITE}/scan`);
       await C.getByText('Pick a practice label').filter({ visible: true }).first().waitFor();

@@ -1,10 +1,12 @@
 // On-device label reading (web). The photo is prepared and read entirely in the
 // browser with Tesseract (self-hosted with the app under /ocr/); it is never
 // uploaded. Only the text the person confirms is saved, and only if they choose to.
+import { fieldsRead, linesFromTsv, pickFuller, readLabel } from './label';
 import { BASE_URL } from './supabase';
 
 interface TesseractWorker {
   recognize: (image: HTMLCanvasElement, options?: object, output?: object) => Promise<{ data: { tsv?: string; text?: string } }>;
+  setParameters: (params: Record<string, string>) => Promise<unknown>;
   terminate: () => Promise<void>;
 }
 interface TesseractGlobal {
@@ -122,9 +124,17 @@ export async function readPhoto(file: Blob, onProgress?: (fraction: number, stat
   const started = performance.now();
   progressHandler = onProgress ?? null;
   const [{ canvas, thumb }, w] = await Promise.all([prepare(file), getWorker()]);
-  const { data } = await w.recognize(canvas, {}, { tsv: true, text: true });
+  // Read with the automatic page layout first: it keeps large product names that the single-block layout (the reader's default)
+  // sometimes drops. If any of the four details is missing, read again as a single block, which copes better with a tilted photo,
+  // and keep whichever reading found more.
+  await w.setParameters({ tessedit_pageseg_mode: '3' });
+  let tsv = (await w.recognize(canvas, {}, { tsv: true, text: true })).data.tsv ?? '';
+  if (fieldsRead(readLabel(linesFromTsv(tsv))) < 4) {
+    await w.setParameters({ tessedit_pageseg_mode: '6' });
+    tsv = pickFuller(tsv, (await w.recognize(canvas, {}, { tsv: true, text: true })).data.tsv ?? '');
+  }
   progressHandler = null;
-  return { tsv: data.tsv ?? '', thumb, ms: Math.round(performance.now() - started) };
+  return { tsv, thumb, ms: Math.round(performance.now() - started) };
 }
 
 export function deviceKind(): 'iphone' | 'android' | 'computer' | 'other' {
