@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { C } from './theme';
 import { T } from './ui';
@@ -21,32 +21,49 @@ export function Head({ icon, color, children }: { icon: IconName; color: string;
   );
 }
 
-/** One line of a section: an icon (in a tinted circle for the steps), the words, and an optional time chip. */
+/**
+ * One line of a section: an icon (in a tinted circle for the steps), the words, and an optional time chip.
+ * With `onPress` the whole line is a link: its words are underlined and an arrow shows at the end.
+ */
 export function Row({
   icon,
   color = C.muted,
   circle,
   chip,
+  onPress,
   children,
 }: {
   icon: IconName;
   color?: string;
   circle?: boolean;
   chip?: string;
+  onPress?: () => void;
   children: React.ReactNode;
 }) {
-  return (
+  const line = (
     <View style={v.row}>
       <View style={circle ? v.circle : v.plain} aria-hidden>
         <Ionicons name={icon} size={circle ? 22 : 26} color={color} />
       </View>
-      <T style={{ flex: 1 }}>{children}</T>
+      <T style={onPress ? { flex: 1, color: C.primary, fontWeight: '700', textDecorationLine: 'underline' } : { flex: 1 }}>{children}</T>
       {chip ? (
         <View style={v.chip} aria-hidden>
           <Text style={v.chipText}>{chip}</Text>
         </View>
       ) : null}
+      {onPress ? (
+        <View aria-hidden>
+          <Ionicons name="chevron-forward" size={22} color={C.faint} />
+        </View>
+      ) : null}
     </View>
+  );
+  return onPress ? (
+    <Pressable accessibilityRole="link" onPress={onPress}>
+      {line}
+    </Pressable>
+  ) : (
+    line
   );
 }
 

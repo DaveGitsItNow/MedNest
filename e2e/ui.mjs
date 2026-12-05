@@ -335,6 +335,11 @@ try {
     await C.getByText('Why MedNest?').filter({ visible: true }).first().waitFor();
     await C.getByRole('link', { name: /Back/ }).filter({ visible: true }).first().click();
     await C.getByText(`Your study code: ${studyCode}`).waitFor();
+    // The first step on the page is a link to the questions; Back returns to the page.
+    await C.getByRole('link', { name: /Answer 1 minute of questions/ }).filter({ visible: true }).click();
+    await C.getByRole('button', { name: 'Send answers' }).filter({ visible: true }).waitFor();
+    await C.goBack();
+    await C.getByText(`Your study code: ${studyCode}`).waitFor();
     await C.getByRole('button', { name: 'Start: 1-minute questions' }).click();
     await C.getByRole('button', { name: 'Send answers' }).filter({ visible: true }).click();
     await C.getByText(/Please answer .Which describes you/).filter({ visible: true }).first().waitFor();

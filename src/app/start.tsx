@@ -62,7 +62,7 @@ export default function Start() {
         <Head icon="map-outline" color={C.primary}>
           What you’ll do in about 10 minutes
         </Head>
-        <Row icon="help-circle-outline" color={C.primary} circle chip="1 min">
+        <Row icon="help-circle-outline" color={C.primary} circle chip="1 min" onPress={() => router.push('/survey?stage=before')}>
           Answer 1 minute of questions.
         </Row>
         <Row icon="list-outline" color={C.primary} circle>
