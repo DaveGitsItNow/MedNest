@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Head, Row } from '@/components/IconBits';
 import { C } from '@/components/theme';
 import { Button, Card, Logo, Screen, T, Toggle } from '@/components/ui';
 import { cleanCode as cleanInviteCode } from '@/lib/invite';
@@ -10,39 +11,6 @@ import { savePendingInvite, useSession } from '@/lib/session';
 import { OWN_MEDICINES_ENABLED, setReal, startStudy, STUDY_END_LABEL, type StudyState } from '@/lib/study';
 import { useStudy } from '@/lib/useStudy';
 import { APP_VERSION } from '@/lib/version';
-
-type IconName = React.ComponentProps<typeof Ionicons>['name'];
-
-// A section heading with a small icon in front. The icon is decoration only.
-function Head({ icon, color, children }: { icon: IconName; color: string; children: string }) {
-  return (
-    <View style={v.head}>
-      <View aria-hidden>
-        <Ionicons name={icon} size={28} color={color} />
-      </View>
-      <T variant="h2" style={{ marginTop: 0, flex: 1 }}>
-        {children}
-      </T>
-    </View>
-  );
-}
-
-// One line of a section: an icon (in a tinted circle for the steps), the words, and an optional time chip.
-function Row({ icon, color = C.muted, circle, chip, children }: { icon: IconName; color?: string; circle?: boolean; chip?: string; children: React.ReactNode }) {
-  return (
-    <View style={v.row}>
-      <View style={circle ? v.circle : v.plain} aria-hidden>
-        <Ionicons name={icon} size={circle ? 22 : 26} color={color} />
-      </View>
-      <T style={{ flex: 1 }}>{children}</T>
-      {chip ? (
-        <View style={v.chip} aria-hidden>
-          <Text style={v.chipText}>{chip}</Text>
-        </View>
-      ) : null}
-    </View>
-  );
-}
 
 // The study link: /start (or /start?p=P07 with one person's code, or /start?c=JOSIE with a channel shared by many people). Turns on
 // study mode on this phone only, then asks the 1-minute grouping questions.
@@ -164,11 +132,5 @@ export default function Start() {
 
 const v = StyleSheet.create({
   aboutCard: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.line },
-  plain: { width: 34, alignItems: 'center' },
-  circle: { width: 38, height: 38, borderRadius: 19, backgroundColor: C.primaryTint, alignItems: 'center', justifyContent: 'center' },
-  chip: { backgroundColor: C.bg, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 3 },
-  chipText: { color: C.muted, fontSize: 15, fontWeight: '700' },
   tip: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.dueTint, borderColor: C.due, borderWidth: 1, borderRadius: 12, padding: 12, marginTop: 6 },
 });
