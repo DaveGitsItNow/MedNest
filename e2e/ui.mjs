@@ -368,7 +368,33 @@ try {
   });
 
   await step('A study tester picks practice labels in the app: each is read in full, checked, and nothing is saved', async () => {
+    // Keep the text the label reader saw, so a wrong reading can be explained from the log instead of guessed at.
+    await C.addInitScript(() => {
+      window.__ocrTexts = [];
+      let T;
+      Object.defineProperty(window, 'Tesseract', {
+        configurable: true,
+        get: () => T,
+        set: (v) => {
+          T = v;
+          try {
+            const make = v.createWorker;
+            v.createWorker = async (...a) => {
+              const w = await make.apply(v, a);
+              const rec = w.recognize.bind(w);
+              w.recognize = async (...b) => {
+                const out = await rec(...b);
+                window.__ocrTexts.push(out.data.text);
+                return out;
+              };
+              return w;
+            };
+          } catch {}
+        },
+      });
+    });
     const notes = [];
+    const problems = [];
     for (const [button, expect] of [
       ['Testamol 20 mg', { name: 'Testamol', strength: '20 mg', units: '1', directions: /twice daily/i }],
       ['Mockavit D 25 mcg (1,000 IU)', { name: 'Mockavit D', strength: '25 mcg (1,000 IU)', units: '1', directions: /softgel/i }],
@@ -388,7 +414,9 @@ try {
         directions: await C.getByLabel('Directions (optional)').filter({ visible: true }).inputValue(),
       };
       if (got.name !== expect.name || got.strength !== expect.strength || got.units !== expect.units || !expect.directions.test(got.directions)) {
-        throw new Error(`read ${JSON.stringify(got)}, expected ${expect.name} ${expect.strength}, ${expect.units} per dose, directions ${expect.directions}`);
+        const seen = await C.evaluate(() => window.__ocrTexts ?? []).catch(() => []);
+        problems.push(`${button}: read ${JSON.stringify(got)}; the reader saw ${JSON.stringify(seen)}`);
+        continue;
       }
       await C.getByText(/Read from the label/).filter({ visible: true }).first().waitFor();
       if (!notes.length) await snap(C, 'study-scan-pick-review');
@@ -396,6 +424,7 @@ try {
       await C.getByText('Thanks, nothing was saved').filter({ visible: true }).first().waitFor();
       notes.push(`"${got.name}", "${got.strength}", ${got.units} per dose, "${got.directions}" in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
     }
+    if (problems.length) throw new Error(problems.join(' || '));
     return `picked labels read in full: ${notes.join('; ')}`;
   });
 
