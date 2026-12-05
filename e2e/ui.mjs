@@ -385,6 +385,7 @@ try {
   });
 
   await step('A study tester’s family invite brings the invited person into the study', async () => {
+    await C.goto(`${SITE}/today`); // the picked-label step ends on the scan result screen
     await C.getByRole('switch', { name: /testing on my own/ }).filter({ visible: true }).click(); // back to family mode
     await C.goto(`${SITE}/circle`);
     await C.getByRole('button', { name: 'Create and share an invite' }).filter({ visible: true }).click();
