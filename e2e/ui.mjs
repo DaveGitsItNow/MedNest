@@ -362,6 +362,23 @@ try {
     return 'the before-survey is ticked on the quick path; testing on my own drops the family step';
   });
 
+  await step('A study tester picks a practice label in the app: it is read, checked, and nothing is saved', async () => {
+    await C.goto(`${SITE}/scan`);
+    await C.getByText('Pick a practice label').filter({ visible: true }).first().waitFor();
+    await snap(C, 'study-scan-pick');
+    const t0 = Date.now();
+    await C.getByRole('button', { name: 'Testamol 20 mg' }).filter({ visible: true }).click();
+    const nameField = C.getByLabel('Medicine name').filter({ visible: true });
+    await nameField.waitFor({ timeout: 90000 });
+    const got = { name: await nameField.inputValue(), strength: await C.getByLabel('Strength (optional)').filter({ visible: true }).inputValue() };
+    if (got.name !== 'Testamol' || got.strength !== '20 mg') throw new Error(`read ${JSON.stringify(got)}, expected Testamol 20 mg`);
+    await C.getByText(/Read from the label/).filter({ visible: true }).first().waitFor();
+    await snap(C, 'study-scan-pick-review');
+    await C.getByRole('button', { name: /Just testing the scan/ }).click();
+    await C.getByText('Thanks, nothing was saved').filter({ visible: true }).first().waitFor();
+    return `the picked label was read as "${got.name}", "${got.strength}" in ${((Date.now() - t0) / 1000).toFixed(1)}s (first-time reader download included)`;
+  });
+
   await step('A study tester’s family invite brings the invited person into the study', async () => {
     await C.getByRole('switch', { name: /testing on my own/ }).filter({ visible: true }).click(); // back to family mode
     await C.goto(`${SITE}/circle`);

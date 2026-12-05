@@ -409,6 +409,15 @@ set role anon;
 select t_fails($$insert into entry_metrics (method, outcome) values ('manual', 'saved')$$);
 reset role;
 select t_eq((select count(*) from entry_metrics), 1, 'scan measurements are stored without any medicine text, and unreadable from the app');
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+insert into entry_metrics (method, outcome, kind, device, ocr_ms, total_ms, confidence, name_read, name_result)
+  values ('scan_picked', 'test_only', 'prescription', 'iphone', 3100, 9000, 95, 'found', 'kept');
+select t_fails($$insert into entry_metrics (method, outcome) values ('scan_from_a_robot', 'saved')$$);
+reset role;
+select t_eq((select count(*) from entry_metrics where method = 'scan_picked'), 1, 'a practice label picked in the app is recorded as its own method; other methods are refused');
+select t_eq((select count(*) from entry_metrics where method = 'scan'), 1, 'photo scans stay separate from picked practice labels');
+delete from entry_metrics where method = 'scan_picked';
 
 -- Before/after survey with pricing ------------------------------------------------
 set role anon;

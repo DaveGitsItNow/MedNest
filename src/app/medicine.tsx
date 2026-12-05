@@ -103,7 +103,7 @@ export default function MedicineForm() {
 
   async function justTesting() {
     if (!scan) return;
-    await recordScan(scan.reading, scanResult(), 'test_only', scan.ocrMs, Date.now() - scan.startedAt).catch(() => undefined);
+    await recordScan(scan.reading, scanResult(), 'test_only', scan.ocrMs, Date.now() - scan.startedAt, scan.source).catch(() => undefined);
     clearPendingScan();
     setTested(true);
   }
@@ -146,7 +146,7 @@ export default function MedicineForm() {
       }
       if (!own) setStudyFlag('family_edit');
       if (scan) {
-        await recordScan(scan.reading, scanResult(), 'saved', scan.ocrMs, Date.now() - scan.startedAt).catch(() => undefined);
+        await recordScan(scan.reading, scanResult(), 'saved', scan.ocrMs, Date.now() - scan.startedAt, scan.source).catch(() => undefined);
         clearPendingScan();
       } else if (!editing) {
         await recordManual(Date.now() - opened.current).catch(() => undefined);

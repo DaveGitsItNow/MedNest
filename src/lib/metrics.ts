@@ -7,12 +7,12 @@ import { supabase } from './supabase';
 
 type Compare = ReturnType<typeof compareToReading>;
 
-export async function recordScan(r: LabelReading, result: Compare, outcome: 'saved' | 'test_only', ocrMs: number, totalMs: number) {
+export async function recordScan(r: LabelReading, result: Compare, outcome: 'saved' | 'test_only', ocrMs: number, totalMs: number, source: 'photo' | 'picked' = 'photo') {
   setStudyFlag('scan');
   const sid = studyId();
   await supabase.from('entry_metrics').insert({
     ...(sid ? { study_id: sid } : {}),
-    method: 'scan',
+    method: source === 'picked' ? 'scan_picked' : 'scan',
     outcome,
     kind: r.kind,
     device: deviceKind(),
