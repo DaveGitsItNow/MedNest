@@ -108,7 +108,7 @@ export default function About() {
 
       <T style={{ fontWeight: '700', textAlign: 'center' }}>Thank you for helping us build a better way to care, together.</T>
       <View style={{ alignItems: 'center', marginTop: 12 }} aria-hidden>
-        <Image source={require('../../assets/mednest-about-icon.png')} style={{ width: 72, height: 72 }} accessible={false} />
+        <Image source={require('../../assets/mednest-about-icon.png')} style={{ width: 72, height: 72, borderRadius: 16 }} accessible={false} />
       </View>
 
       <Card style={{ marginTop: 14 }}>

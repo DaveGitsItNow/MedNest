@@ -146,11 +146,15 @@ const byRole = await q(`select coalesce(role, 'not said') as role, count(*)::int
 const [study] = await q(`select
   (select count(*) from public.study_participants)::int as joined,
   (select count(*) from public.study_participants where after_survey_at is not null)::int as finished,
-  (select count(*) from public.study_participants where nudged_at is not null)::int as reminded,
+  (select count(*) from public.study_participants where nudged_at is not null or nudged2_at is not null)::int as reminded,
   (select count(distinct study_id) from public.pilot_feedback b where stage = 'before' and study_id is not null and ${REAL}
      and exists (select 1 from public.pilot_feedback a where a.stage = 'after' and a.study_id = b.study_id))::int as paired`);
 const notes = await q(`select created_at::date as day, coalesce(screen, '') as screen, coalesce(kind, '') as kind, coalesce(device, '') as device, message
   from public.app_feedback where ${REAL} order by created_at`);
+
+const [late] = await q(`select count(*)::int as n, (select value from public.app_config where key = 'study_closes_at') as closes
+  from public.pilot_feedback where ${REAL}
+  and created_at >= coalesce((select value from public.app_config where key = 'study_closes_at')::timestamptz, 'infinity')`);
 
 const out = [
   '## MedNest testing round',
@@ -215,6 +219,7 @@ const out = [
   '',
   'Headline numbers above (problem severity, after-survey scores, price, group tables) use finished surveys only; half-finished ones are counted here and their comments are still shown below. Finished means: before-survey = which describes you, organizing and coordinating difficulty; after-survey = all five 1–5 ratings.',
   '',
+  ...(late.closes ? [`Closing time: ${late.closes}. Answers submitted after it: ${late.n} (still counted in the numbers above).`, ''] : []),
   ...(zips.length ? ['### Where testers live (first three ZIP digits, finished before-surveys)', ...table(['ZIP area', 'Testers'], zips.map((z) => [z.area, z.n])), ''] : []),
   '### Session integrity (flags only, nothing is removed)',
   ...table(

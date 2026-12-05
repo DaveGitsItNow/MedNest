@@ -530,6 +530,8 @@ reset role;
 select t_eq((select count(*) from study_participants), 2, 'both testers are in the study');
 select t_eq((select count(*) from entry_metrics where study_id = 'S-K7Q3XP'), 1, 'scan/typing timings can carry the study code');
 
+-- The settings for the second alert and the closing time are tested further below; start from the first alert alone.
+delete from app_config where key in ('study_after_survey_at_2', 'study_closes_at');
 -- The alert goes at the configured local time, once, and not to someone who just joined.
 update app_config set value = '2026-12-07 10:00' where key = 'study_after_survey_at';
 update study_participants set joined_at = '2026-12-04 15:00+00';
@@ -552,4 +554,35 @@ update study_participants set nudged_at = null where user_id = '22222222-2222-22
 select t_eq(study_nudges('2026-12-10 12:00+00'), 0, 'nobody is pinged two days after the study ended');
 update app_config set value = 'not a time' where key = 'study_after_survey_at';
 select t_eq(study_nudges('2026-12-07 18:00+00'), 0, 'a mistyped setting sends nothing rather than failing the every-minute job');
+update app_config set value = '2026-12-07 10:00' where key = 'study_after_survey_at';
+
+-- A second alert on Monday, and nothing after the closing time.
+update app_config set value = '2026-12-06 10:00' where key = 'study_after_survey_at';
+insert into app_config (key, value) values ('study_after_survey_at_2', '2026-12-07 10:00')
+  on conflict (key) do update set value = excluded.value;
+insert into app_config (key, value) values ('study_closes_at', '2026-12-07 15:00 America/Los_Angeles')
+  on conflict (key) do update set value = excluded.value;
+delete from notifications where kind = 'study';
+update study_participants set nudged_at = null, nudged2_at = null, after_survey_at = null, joined_at = '2026-12-04 15:00+00';
+select t_eq(study_nudges('2026-12-06 14:59+00'), 0, 'first alert: not before 10:00 local (Tom, Eastern)');
+select t_eq(study_nudges('2026-12-06 15:00+00'), 1, 'first alert: Tom gets it Sunday 10:00 Eastern');
+select t_eq(study_nudges('2026-12-06 18:00+00'), 1, 'first alert: the Pacific tester gets it Sunday 10:00 his time');
+select t_eq(study_nudges('2026-12-07 14:59+00'), 0, 'second alert: not before 10:00 local');
+select t_eq(study_nudges('2026-12-07 15:00+00'), 1, 'second alert: Tom (Eastern) gets it Monday 10:00 his time');
+select t_eq(study_nudges('2026-12-07 15:30+00'), 0, 'second alert: only once');
+select t_eq(study_nudges('2026-12-07 18:00+00'), 1, 'second alert: the Pacific tester gets it Monday 10:00');
+select t_eq((select count(*) from notifications where kind = 'study' and recipient_id = :tom), 2, 'Tom was asked on Sunday and again on Monday');
+update study_participants set after_survey_at = now() where user_id = :tom;
+update study_participants set nudged2_at = null where user_id = :tom;
+select t_eq(study_nudges('2026-12-07 16:00+00'), 0, 'someone who has answered the survey gets no second alert');
+update study_participants set after_survey_at = null, nudged_at = null, nudged2_at = null where user_id = :tom;
+select t_eq(study_nudges('2026-12-07 16:00+00'), 1, 'a tester who has not had the first alert gets it now');
+select t_eq((select count(*) from study_participants where user_id = :tom and nudged2_at is not null), 0, 'and is not sent the second one right after it');
+update study_participants set nudged_at = null, nudged2_at = null where user_id = :tom;
+select t_eq(study_nudges('2026-12-07 22:59+00'), 1, 'one minute before the close an alert can still go');
+update study_participants set nudged_at = null, nudged2_at = null where user_id = :tom;
+select t_eq(study_nudges('2026-12-07 23:00+00'), 0, 'nobody is alerted at 3 PM Pacific Monday or later');
+update app_config set value = 'not a time' where key in ('study_after_survey_at_2', 'study_closes_at');
+select t_eq(study_nudges('2026-12-07 16:00+00'), 1, 'a mistyped second time or close is skipped; the first alert still works');
+delete from app_config where key in ('study_after_survey_at_2', 'study_closes_at');
 update app_config set value = '2026-12-07 10:00' where key = 'study_after_survey_at';

@@ -1,12 +1,12 @@
 # MedNest testing round: tester guide
 
-Thank you for helping test MedNest (version 1.23.0). Testing runs **from Friday, Dec 4 at 8 AM Eastern to Sunday, Dec 6 at 8 PM Eastern**. It takes about 10 minutes for the quick path, more if you try the extras, at your own pace. You'll need your own phone, and ideally a family member on theirs (you can also test on your own).
+Thank you for helping test MedNest (version 1.23.0). Testing runs **from Friday, Dec 4 at 8 PM Pacific to Monday, Dec 7 at 3 PM Pacific**. It takes about 10 minutes for the quick path, more if you try the extras, at your own pace. You'll need your own phone, and ideally a family member on theirs (you can also test on your own).
 
 **Start here:** https://davegitsitnow.github.io/MedNest/start
 
 If you were given a participant code, use your personal link instead, e.g. `https://davegitsitnow.github.io/MedNest/start?p=P07`.
 
-The link asks 1 minute of questions (only the first is needed), then takes you into the app. A **MedNest study** card on your home screen lists a quick path (about 10 minutes, surveys included) and optional extras, and ticks them off as you go. On Sunday morning you'll get one alert asking for a 3-minute survey; after it you choose to **keep using MedNest** or **delete your account**.
+The link asks 1 minute of questions (only the first is needed), then takes you into the app. A **MedNest study** card on your home screen lists a quick path (about 10 minutes, surveys included) and optional extras, and ticks them off as you go. On Sunday and Monday mornings you'll get an alert asking for a 3-minute survey; after it you choose to **keep using MedNest** or **delete your account**.
 
 Your answers are anonymous: they carry a code from your phone, not your name. Please use the same phone for the whole study.
 
@@ -52,4 +52,4 @@ Every screen has a **Send feedback about this screen** button at the bottom duri
 ## For the study owner
 
 - Results: GitHub → Actions → **Pilot survey results** → Run workflow. Automated test rows (codes starting `E2E`) are left out.
-- The after-survey alert goes at **10:00 AM Sunday, Dec 6, in each tester's own time zone** (not sooner than 20 hours after they joined). To change it: `update public.app_config set value = '2026-12-06 10:00' where key = 'study_after_survey_at';`
+- The after-survey alert goes twice: at **10:00 AM Sunday, Dec 6 and again at 10:00 AM Monday, Dec 7, in each tester's own time zone** (not sooner than 20 hours after they joined, only to people who haven't answered, and never after the close at **3:00 PM Pacific on Monday, Dec 7**). To change the times: `update public.app_config set value = '2026-12-06 10:00' where key = 'study_after_survey_at';` (first alert), `study_after_survey_at_2` (second alert), and `study_closes_at` (for example `'2026-12-07 15:00 America/Los_Angeles'`).
