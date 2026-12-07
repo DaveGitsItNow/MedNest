@@ -530,6 +530,8 @@ reset role;
 select t_eq((select count(*) from study_participants), 2, 'both testers are in the study');
 select t_eq((select count(*) from entry_metrics where study_id = 'S-K7Q3XP'), 1, 'scan/typing timings can carry the study code');
 
+-- The testing round closes Monday, Dec 7 at 8 PM Pacific (the migrations set this).
+select t_eq((select count(*) from app_config where key = 'study_closes_at' and value = '2026-12-07 20:00 America/Los_Angeles'), 1, 'the study closes Monday Dec 7 at 8 PM Pacific');
 -- The settings for the second alert and the closing time are tested further below; start from the first alert alone.
 delete from app_config where key in ('study_after_survey_at_2', 'study_closes_at');
 -- The alert goes at the configured local time, once, and not to someone who just joined.
