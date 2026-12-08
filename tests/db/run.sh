@@ -44,8 +44,10 @@ $P -d mednest_test -f supabase/migrations/20261204000019_entry_metrics_picked.sq
 $P -d mednest_test -f supabase/migrations/20261204000020_study_close_and_second_alert.sql
 $P -d mednest_test -f supabase/migrations/20261207000021_study_closes_8pm.sql
 $P -d mednest_test -f supabase/migrations/20261207000022_study_closes_tuesday_123am.sql
+$P -d mednest_test -f supabase/migrations/20261208000023_study_closes_tuesday_5pm.sql
 $P -d mednest_test -f supabase/migrations/20261204000020_study_close_and_second_alert.sql
 $P -d mednest_test -f supabase/migrations/20261207000021_study_closes_8pm.sql
 $P -d mednest_test -f supabase/migrations/20261207000022_study_closes_tuesday_123am.sql
+$P -d mednest_test -f supabase/migrations/20261208000023_study_closes_tuesday_5pm.sql
 $P -d mednest_test -f tests/db/rls_test.sql
 echo "ALL DATABASE TESTS PASSED"
