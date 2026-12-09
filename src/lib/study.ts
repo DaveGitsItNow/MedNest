@@ -6,7 +6,7 @@
 // and after survey answers and scan timings without linking them to an account.
 // Pure functions plus localStorage, so the rules can be unit tested in Node.
 
-export const STUDY_END_LABEL = 'Tuesday, Dec 8, 5 PM Pacific';
+export const STUDY_END_LABEL = 'Tuesday, Dec 8, 11 PM Pacific';
 
 /**
  * Entering a tester's own real medicines is switched OFF for the December 2026 beta: everyone uses the made-up practice

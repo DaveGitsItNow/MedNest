@@ -1,6 +1,6 @@
 # MedNest testing round: tester guide
 
-Thank you for helping test MedNest (version 1.23.0). Testing runs **from Friday, Dec 4 at 8 PM Pacific to Tuesday, Dec 8 at 5 PM Pacific**. It takes about 10 minutes for the quick path, more if you try the extras, at your own pace. You'll need your own phone, and ideally a family member on theirs (you can also test on your own).
+Thank you for helping test MedNest (version 1.23.0). Testing runs **from Friday, Dec 4 at 8 PM Pacific to Tuesday, Dec 8 at 11 PM Pacific**. It takes about 10 minutes for the quick path, more if you try the extras, at your own pace. You'll need your own phone, and ideally a family member on theirs (you can also test on your own).
 
 **Start here:** [MedNest Beta_v01.23](https://davegitsitnow.github.io/MedNest/Beta_v01.23)
 
@@ -54,4 +54,4 @@ Every screen has a **Send feedback about this screen** button at the bottom duri
 ## For the study owner
 
 - Results: GitHub → Actions → **Pilot survey results** → Run workflow. Automated test rows (codes starting `E2E`) are left out.
-- The after-survey alert goes twice: at **10:00 AM Sunday, Dec 6 and again at 10:00 AM Monday, Dec 7, in each tester's own time zone** (not sooner than 20 hours after they joined, only to people who haven't answered, and never after the close at **5:00 PM Pacific on Tuesday, Dec 8**). To change the times: `update public.app_config set value = '2026-12-06 10:00' where key = 'study_after_survey_at';` (first alert), `study_after_survey_at_2` (second alert), and `study_closes_at` (for example `'2026-12-08 17:00 America/Los_Angeles'`).
+- The after-survey alert goes twice: at **10:00 AM Sunday, Dec 6 and again at 10:00 AM Monday, Dec 7, in each tester's own time zone** (not sooner than 20 hours after they joined, only to people who haven't answered, and never after the close at **11:00 PM Pacific on Tuesday, Dec 8**). To change the times: `update public.app_config set value = '2026-12-06 10:00' where key = 'study_after_survey_at';` (first alert), `study_after_survey_at_2` (second alert), and `study_closes_at` (for example `'2026-12-08 23:00 America/Los_Angeles'`).
